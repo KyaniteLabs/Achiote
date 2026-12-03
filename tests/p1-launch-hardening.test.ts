@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import { askEngineSource } from './helpers/ask-engine-source.js';
 
 describe('P1 launch hardening guardrails', () => {
   it('runs the full release check script in the Node 22 CI gate so citation validation cannot drift', () => {
@@ -75,7 +76,7 @@ describe('P1 launch hardening guardrails', () => {
   it('makes HTTP output validation and tool failures deterministic', () => {
     // Output validation + tool-failure error streaming were extracted into the transport-neutral
     // engine that the HTTP /ask surface delegates to.
-    const engine = fs.readFileSync('src/core/ask-engine.ts', 'utf8');
+    const engine = askEngineSource();
     expect(engine).toContain('throw new Error(`[validation]');
     expect(engine).toContain("send('error', { message: 'Tool failed'");
   });
@@ -107,7 +108,7 @@ describe('P1 launch hardening guardrails', () => {
 
   it('does not stream a plain first model response when the tool workflow was skipped', () => {
     // The deterministic-recovery path lives in the transport-neutral engine the HTTP surface delegates to.
-    const engine = fs.readFileSync('src/core/ask-engine.ts', 'utf8');
+    const engine = askEngineSource();
 
     expect(engine).toContain('provider_tool_deterministic_recovery');
     expect(engine).toContain('model skipped required Achiote tool workflow');
@@ -115,7 +116,7 @@ describe('P1 launch hardening guardrails', () => {
 
   it('keeps provider and model identity out of the public ask trace', () => {
     // The /ask model status events are emitted from the engine now.
-    const engine = fs.readFileSync('src/core/ask-engine.ts', 'utf8');
+    const engine = askEngineSource();
     const app = fs.readFileSync('docs/landing/app.js', 'utf8');
 
     expect(engine).toContain("send('status', { stage: 'model'");

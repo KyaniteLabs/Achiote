@@ -7,6 +7,7 @@
 // USDC token accounts) for new signatures → getTransaction → deterministic match rules
 // (memo ref, or exact amount within the order window) → fulfillment mirrors the Stripe
 // webhook activation path through the shared billing tables.
+import {withRetryHint} from './agent-errors.js';
 import { randomInt } from 'node:crypto';
 import type { Tier } from './auth.js';
 import type { BillingDb, CryptoOrderRecord } from './billing-db.js';
@@ -219,7 +220,7 @@ export function createHttpSolanaRpc(
   let nextId = 1;
 
   async function call(method: string, params: unknown[]): Promise<unknown> {
-    let lastError: unknown = new Error('rpc unreachable');
+    let lastError: unknown = new Error(withRetryHint('rpc_unavailable', 'rpc unreachable'));
     for (let attempt = 0; attempt < RPC_MAX_ATTEMPTS; attempt++) {
       if (attempt > 0) await sleep(RPC_BACKOFF_BASE_MS * 2 ** (attempt - 1));
       try {
@@ -230,10 +231,10 @@ export function createHttpSolanaRpc(
           signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
         });
         if (res.status === 429 || res.status >= 500) {
-          lastError = new Error(`rpc http ${res.status}`);
+          lastError = new Error(withRetryHint('rpc_http_error', `rpc http ${res.status}`));
           continue;
         }
-        if (!res.ok) throw new Error(`rpc http ${res.status}`);
+        if (!res.ok) throw new Error(withRetryHint('rpc_http_error', `rpc http ${res.status}`));
         const json = (await res.json()) as { result?: unknown; error?: { message?: string } };
         if (json.error) throw new RpcMethodError(`rpc error: ${json.error.message ?? 'unknown'}`);
         return json.result ?? null;

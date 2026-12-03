@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import { askEngineSource } from './helpers/ask-engine-source.js';
 
 function read(path: string): string {
   return fs.readFileSync(path, 'utf8');
@@ -39,7 +40,7 @@ describe('security and legal surface guardrails', () => {
     const server = read('src/http-server.ts');
     // The /ask orchestration (and its sanitized error path) was extracted into the transport-neutral
     // engine; the sanitized error contract now lives there.
-    const engine = read('src/core/ask-engine.ts');
+    const engine = askEngineSource();
 
     expect(engine).toContain('sanitizeAskError');
     expect(engine).toContain("code: 'model_provider_failed'");
