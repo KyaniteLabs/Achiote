@@ -38,7 +38,7 @@ const statePath = path.join(artifactDir, 'state.json');
 const logPath = path.join(artifactDir, 'runner.log');
 const manifestPath = path.join(artifactDir, 'run-manifest.json');
 const marketingPath = path.join(artifactDir, 'marketing-candidates.md');
-const localBaseUrl = (args.get('local-base-url') || process.env.LOCAL_INFERENCE_BASE_URL || process.env.OPENAI_BASE_URL || 'http://100.66.225.85:1234/v1').replace(/\/$/, '');
+const localBaseUrl = (args.get('local-base-url') || process.env.LOCAL_INFERENCE_BASE_URL || process.env.OPENAI_BASE_URL || 'http://127.0.0.1:1234/v1').replace(/\/$/, '');
 const localProfile = args.get('local-profile') || process.env.LOCAL_INFERENCE_PROFILE || 'speed';
 const localEndpointStyle = args.get('local-endpoint-style') || process.env.LOCAL_INFERENCE_ENDPOINT_STYLE || 'openai-chat-completions';
 const localTimeoutMs = Number.parseInt(args.get('local-timeout-ms') || String(Math.max(achioteAskTimeoutMs, 240_000)), 10);
@@ -311,13 +311,18 @@ async function timedFetchJson(url, init, timeoutMs) {
   return { response, body: parseJsonBody(body), rawBody: body };
 }
 
+// Optional: an SSH host ("user@host", or an ssh_config alias) that holds the GLM key in its Achiote env
+// file. Unset by default, so the canary never reaches out to a host the operator did not name.
+const GLM_KEY_SSH_TARGET = process.env.ACHIOTE_GLM_KEY_SSH_TARGET?.trim();
+
 function getGlmKey() {
   if (process.env.GLM_API_KEY?.trim()) return process.env.GLM_API_KEY.trim();
+  if (!GLM_KEY_SSH_TARGET) return '';
   try {
     return execFileSync('ssh', [
       '-o', 'BatchMode=yes',
       '-o', 'ConnectTimeout=8',
-      'root@100.92.68.103',
+      GLM_KEY_SSH_TARGET,
       "awk -F= '/^(GLM_API_KEY|ZHIPU_API_KEY)=/{print $2; exit}' /docker/achiote/env/achiote.env | tr -d '\"'",
     ], { encoding: 'utf8' }).trim();
   } catch {
@@ -327,9 +332,10 @@ function getGlmKey() {
 
 function getOpenRouterKey() {
   if (process.env.OPENROUTER_API_KEY?.trim()) return process.env.OPENROUTER_API_KEY.trim();
+  // The current user's agent config directories, never one operator's home.
   const roots = [
-    '/Users/simongonzalezdecruz/.codex',
-    '/Users/simongonzalezdecruz/.agents',
+    path.join(os.homedir(), '.codex'),
+    path.join(os.homedir(), '.agents'),
     root,
   ];
   const candidates = new Set();

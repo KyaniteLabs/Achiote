@@ -21,7 +21,7 @@ describe('P3 release hygiene and operational guardrails', () => {
     const pkg = fs.readFileSync('package.json', 'utf8');
     expect(pkg).toContain('"lint": "node scripts/static-checks.mjs"');
     expect(pkg).toContain('"coverage:guard": "node scripts/coverage-threshold.mjs"');
-    expect(pkg).toContain('npm run lint && npm run coverage:guard');
+    expect(pkg).toContain('npm run lint && npm run lint:eslint && npm run lint:baseline && npm run coverage:guard');
     const staticChecks = fs.readFileSync('scripts/static-checks.mjs', 'utf8');
     expect(staticChecks).toContain('Required static-check input missing');
     expect(staticChecks).toContain('Forbidden pattern');
