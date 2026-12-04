@@ -16,7 +16,7 @@ import {
   summarizeLoadProfile,
 } from '../dist/lib/local-inference-profiles.js';
 
-const DEFAULT_BASE_URL = 'http://100.66.225.85:1234/v1';
+const DEFAULT_BASE_URL = 'http://127.0.0.1:1234/v1';
 const args = parseArgs(process.argv.slice(2));
 const baseUrl = stringArg('base-url') ?? process.env.LOCAL_INFERENCE_BASE_URL ?? process.env.OPENAI_BASE_URL ?? DEFAULT_BASE_URL;
 const model = stringArg('model') ?? process.env.LOCAL_INFERENCE_MODEL ?? 'qwen3.5-0.8b';

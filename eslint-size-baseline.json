@@ -1,0 +1,218 @@
+{
+  "src/cli-ask.ts": {
+    "max-len": 133
+  },
+  "src/cli-purge.ts": {
+    "max-len": 147
+  },
+  "src/cli.ts": {
+    "max-len": 134
+  },
+  "src/core/ask-engine-deps.ts": {
+    "max-len": 725
+  },
+  "src/core/ask/cue-flow.ts": {
+    "max-len": 185
+  },
+  "src/core/ask/deterministic.ts": {
+    "max-len": 189
+  },
+  "src/core/ask/provider.ts": {
+    "max-len": 174
+  },
+  "src/core/ask/receipts.ts": {
+    "max-len": 205
+  },
+  "src/core/ask/safety.ts": {
+    "max-len": 266
+  },
+  "src/core/ask/stages.ts": {
+    "max-len": 316
+  },
+  "src/core/ask/tool-exec.ts": {
+    "max-len": 145
+  },
+  "src/core/ask/tool-input.ts": {
+    "max-len": 176
+  },
+  "src/core/ask/tool-payload.ts": {
+    "max-len": 208
+  },
+  "src/core/ask/workflow.ts": {
+    "max-lines-per-function": 591,
+    "max-len": 298
+  },
+  "src/core/reconstruct-tool.ts": {
+    "max-len": 575
+  },
+  "src/http-server.ts": {
+    "max-lines-per-function": 236,
+    "max-len": 143
+  },
+  "src/http/ask.ts": {
+    "max-len": 292
+  },
+  "src/http/billing.ts": {
+    "max-lines-per-function": 236,
+    "max-len": 195
+  },
+  "src/http/mcp-route.ts": {
+    "max-len": 289
+  },
+  "src/http/respond.ts": {
+    "max-len": 133
+  },
+  "src/http/static.ts": {
+    "max-len": 121
+  },
+  "src/http/telemetry.ts": {
+    "max-len": 136
+  },
+  "src/index.ts": {
+    "max-len": 185
+  },
+  "src/lib/account-access.ts": {
+    "max-len": 153
+  },
+  "src/lib/ask-case-file.ts": {
+    "max-lines-per-function": 153,
+    "max-len": 134
+  },
+  "src/lib/ask-controller.ts": {
+    "max-len": 195
+  },
+  "src/lib/ask-guardrails.ts": {
+    "max-len": 333
+  },
+  "src/lib/ask-memory-correction.ts": {
+    "max-len": 362
+  },
+  "src/lib/ask-provider.ts": {
+    "max-len": 160
+  },
+  "src/lib/ask-response-builder.ts": {
+    "max-len": 389
+  },
+  "src/lib/auth.ts": {
+    "max-len": 125
+  },
+  "src/lib/billing-crypto.ts": {
+    "max-lines": 851,
+    "max-len": 200
+  },
+  "src/lib/billing-db.ts": {
+    "max-len": 172
+  },
+  "src/lib/billing-states.ts": {
+    "max-len": 125
+  },
+  "src/lib/billing-stripe.ts": {
+    "max-len": 167
+  },
+  "src/lib/constraint-adapter.ts": {
+    "max-len": 180
+  },
+  "src/lib/data-schemas.ts": {
+    "max-lines": 1136,
+    "max-len": 186
+  },
+  "src/lib/dish-research-planner.ts": {
+    "max-len": 358
+  },
+  "src/lib/family-followup-generator.ts": {
+    "max-len": 132
+  },
+  "src/lib/food-memory-collector.ts": {
+    "max-len": 675
+  },
+  "src/lib/food-memory-model-extractor.ts": {
+    "max-len": 158
+  },
+  "src/lib/http-runtime.ts": {
+    "max-len": 141
+  },
+  "src/lib/inference-burden-inventory.ts": {
+    "max-len": 133
+  },
+  "src/lib/local-inference-profiles.ts": {
+    "max-len": 133
+  },
+  "src/lib/local-speech-controller.ts": {
+    "max-len": 121
+  },
+  "src/lib/local-speech.ts": {
+    "max-len": 183
+  },
+  "src/lib/memory-receipt.ts": {
+    "max-len": 198
+  },
+  "src/lib/model-telemetry.ts": {
+    "max-len": 185
+  },
+  "src/lib/name-resolver.ts": {
+    "max-len": 244
+  },
+  "src/lib/nostalgia-cue-generator.ts": {
+    "max-lines": 950,
+    "max-lines-per-function": 282,
+    "max-len": 395
+  },
+  "src/lib/provider-runtime.ts": {
+    "max-len": 181
+  },
+  "src/lib/quality-signals.ts": {
+    "max-len": 194
+  },
+  "src/lib/rate-limit.ts": {
+    "max-len": 124
+  },
+  "src/lib/recipe-generator.ts": {
+    "max-len": 162
+  },
+  "src/lib/reconstruction-dossier.ts": {
+    "max-len": 169
+  },
+  "src/lib/reference-pantry-population.ts": {
+    "max-len": 219
+  },
+  "src/lib/reference-seed-operator.ts": {
+    "max-len": 151
+  },
+  "src/lib/regional-matcher.ts": {
+    "max-len": 143
+  },
+  "src/lib/research-cache.ts": {
+    "max-len": 188
+  },
+  "src/lib/research-evidence-filter.ts": {
+    "max-len": 203
+  },
+  "src/lib/research-provenance.ts": {
+    "max-len": 133
+  },
+  "src/lib/share-card.ts": {
+    "max-len": 169
+  },
+  "src/lib/substitution-engine.ts": {
+    "max-len": 269
+  },
+  "src/lib/types.ts": {
+    "max-len": 129
+  },
+  "src/lib/user-location.ts": {
+    "max-len": 158
+  },
+  "src/lib/workflow-planner.ts": {
+    "max-len": 583
+  },
+  "src/schemas/food-memory-extraction.ts": {
+    "max-len": 130
+  },
+  "src/server.ts": {
+    "max-len": 586
+  },
+  "src/tools/tool-registry.ts": {
+    "max-lines": 984,
+    "max-len": 439
+  }
+}

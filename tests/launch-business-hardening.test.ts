@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
+import { askEngineSource } from './helpers/ask-engine-source.js';
+import { httpServerSource } from './helpers/http-server-source.js';
 
 const landing = () => fs.readFileSync('docs/landing/index.html', 'utf8');
 const app = () => fs.readFileSync('docs/landing/app.html', 'utf8');
 const appJs = () => fs.readFileSync('docs/landing/app.js', 'utf8');
 const researchAppJs = () => fs.readFileSync('docs/landing/research-app.js', 'utf8');
-const server = () => fs.readFileSync('src/http-server.ts', 'utf8');
-const askEngine = () => fs.readFileSync('src/core/ask-engine.ts', 'utf8');
+// The HTTP surface spans src/http-server.ts + src/http/* (card t_81c865bb, L4#13).
+const server = () => httpServerSource();
+const askEngine = () => askEngineSource();
 const telemetryCollector = () => fs.readFileSync('src/lib/telemetry-collector.ts', 'utf8');
 
 describe('launch business hardening', () => {
