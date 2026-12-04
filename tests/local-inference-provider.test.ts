@@ -111,9 +111,9 @@ describe('local inference provider resolution', () => {
       expect(
         openAIBaseUrlFromEnv({
           ACHIOTE_ASK_PROVIDER: 'local',
-          LOCAL_INFERENCE_BASE_URL: 'http://100.92.68.103:1234/v1',
+          LOCAL_INFERENCE_BASE_URL: 'http://100.64.0.2:1234/v1',
         }),
-      ).toBe('http://100.92.68.103:1234/v1');
+      ).toBe('http://100.64.0.2:1234/v1');
     });
 
     it('falls back to LMSTUDIO_BASE_URL', () => {
@@ -137,10 +137,10 @@ describe('local inference provider resolution', () => {
       expect(
         openAIBaseUrlFromEnv({
           ACHIOTE_ASK_PROVIDER: 'local',
-          LOCAL_INFERENCE_BASE_URL: 'http://100.66.225.85:1234',
+          LOCAL_INFERENCE_BASE_URL: 'http://100.64.0.1:1234',
           LOCAL_INFERENCE_ENDPOINT_STYLE: 'openai-chat-completions',
         }),
-      ).toBe('http://100.66.225.85:1234/v1');
+      ).toBe('http://100.64.0.1:1234/v1');
     });
 
     it('defaults to openai.com for unset provider', () => {
@@ -172,9 +172,9 @@ describe('local inference provider resolution', () => {
         anthropicBaseUrlFromEnv({
           ACHIOTE_ASK_PROVIDER: 'local',
           LOCAL_INFERENCE_ENDPOINT_STYLE: 'anthropic-messages',
-          LOCAL_INFERENCE_BASE_URL: 'http://100.66.225.85:1234/v1',
+          LOCAL_INFERENCE_BASE_URL: 'http://100.64.0.1:1234/v1',
         }),
-      ).toBe('http://100.66.225.85:1234');
+      ).toBe('http://100.64.0.1:1234');
     });
 
     it('does not provide an Anthropic base URL when GLM is forced to OpenAI Coding Plan style', () => {
@@ -214,13 +214,13 @@ describe('local inference provider resolution', () => {
       expect(resolveProviderCapabilityProfile({
         ACHIOTE_ASK_PROVIDER: 'local',
         LOCAL_INFERENCE_MODEL: 'lfm2-8b-a1b',
-        LOCAL_INFERENCE_BASE_URL: 'http://100.66.225.85:1234',
+        LOCAL_INFERENCE_BASE_URL: 'http://100.64.0.1:1234',
       })).toMatchObject({
         provider: 'local',
         providerKind: 'openai',
         model: 'lfm2-8b-a1b',
         endpointStyle: 'openai-chat-completions',
-        baseUrl: 'http://100.66.225.85:1234/v1',
+        baseUrl: 'http://100.64.0.1:1234/v1',
         nativeTools: 'unknown',
       });
 
@@ -253,7 +253,7 @@ describe('local inference provider resolution', () => {
     });
 
     it('accepts Tailscale IPs (100.x.x.x) without API key', () => {
-      expect(openAICompatibleProviderReady('http://100.92.68.103:1234/v1')).toBe(true);
+      expect(openAICompatibleProviderReady('http://100.64.0.2:1234/v1')).toBe(true);
     });
 
     it('rejects public URLs without API key', () => {
