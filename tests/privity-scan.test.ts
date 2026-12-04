@@ -71,6 +71,27 @@ function scan(path: string) {
   return hits;
 }
 
+const BASELINE_PATH = 'tests/fixtures/privity-baseline.json';
+
+function git(...args: string[]): string | null {
+  try {
+    return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return null;
+  }
+}
+
+// Anchor: the pull request's base (PR_BASE_SHA, else origin/master); else the commit that introduced the list.
+function anchorBaseline(): { baseline: Baseline; at: string } | null {
+  const ref = [process.env.PR_BASE_SHA, 'origin/master', 'master']
+    .find((candidate) => candidate && git('rev-parse', '--verify', '--quiet', `${candidate}^{commit}`));
+  const onBase = ref ? git('show', `${ref}:${BASELINE_PATH}`) : null;
+  const introduced = git('log', '--diff-filter=A', '--format=%H', '-n', '1', 'HEAD', '--', BASELINE_PATH);
+  const text = onBase ?? (introduced && git('show', `${introduced}:${BASELINE_PATH}`));
+  if (!text) return null;
+  return { baseline: JSON.parse(text) as Baseline, at: (onBase ? ref : introduced ?? '').slice(0, 7) };
+}
+
 describe('privity scan', () => {
   it('ships no tailnet address, personal home path, or internal org host outside the baseline', () => {
     const baseline = JSON.parse(
@@ -126,6 +147,48 @@ describe('privity scan', () => {
       [
         'Baseline entries must name a tracked file, an integer allowance of at least 1, and a reason:',
         ...problems,
+      ].join('\n'),
+    ).toBe(0);
+  });
+
+  it('lets a baseline allowance go down only', (ctx) => {
+    const anchor = anchorBaseline();
+    if (!anchor) {
+      const why = 'privity baseline ratchet did not run: no anchor commit in this checkout (PR_BASE_SHA, origin/master, or the commit that introduced the list).';
+      if (process.env.CI) throw new Error(`${why} A pull request must compare against its base.`);
+      process.stderr.write(`${why}\n`);
+      ctx.skip(true, why);
+      return;
+    }
+    const baseline = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, 'fixtures', 'privity-baseline.json'), 'utf8'),
+    ) as Baseline;
+    const tracked = new Set(trackedFiles());
+    const problems: string[] = [];
+    const fixes = new Set<string>();
+    for (const [path, entry] of Object.entries(baseline)) {
+      if (!tracked.has(path)) continue; // the shape test above reports it
+      const before = anchor.baseline[path]?.max;
+      let hits: ReturnType<typeof scan> = [];
+      try {
+        hits = scan(path);
+      } catch {
+        hits = [];
+      }
+      const raised = before === undefined ? hits.length > 0 : entry.max > before;
+      if (before === undefined && hits.length === 0) problems.push(`  ${path}: new entry, but the file has nothing to excuse`);
+      else if (raised) problems.push(`  ${path}: ${before === undefined ? 'new entry excusing' : `allowance raised ${before} -> ${entry.max}, excusing`} ${hits.length} hit(s)`);
+      if (raised) for (const hit of hits) fixes.add(hit.rule.fix);
+    }
+
+    expect(
+      problems.length,
+      [
+        'The privity baseline can only go down. Fix a leak by scrubbing its file, never by raising or adding an allowance:',
+        `  (compared with ${anchor.at})`,
+        ...problems,
+        ...fixes,
+        'Fix: scrub the file, then lower or remove its entry.',
       ].join('\n'),
     ).toBe(0);
   });
