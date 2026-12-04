@@ -33,7 +33,7 @@ describe('ask provider compatibility', () => {
   it('resolves OpenAI-compatible base URLs and readiness without pretending localhost is OpenAI', () => {
     expect(openAIBaseUrlFromEnv({ ACHIOTE_ASK_PROVIDER: 'openai' })).toBe('https://api.openai.com/v1');
     expect(openAIBaseUrlFromEnv({ ACHIOTE_ASK_PROVIDER: 'lmstudio' })).toBe('http://127.0.0.1:1234/v1');
-    expect(openAIBaseUrlFromEnv({ ACHIOTE_ASK_PROVIDER: 'lmstudio', LMSTUDIO_BASE_URL: 'http://100.66.225.85:1234' })).toBe('http://100.66.225.85:1234/v1');
+    expect(openAIBaseUrlFromEnv({ ACHIOTE_ASK_PROVIDER: 'lmstudio', LMSTUDIO_BASE_URL: 'http://100.64.0.1:1234' })).toBe('http://100.64.0.1:1234/v1');
     expect(openAIBaseUrlFromEnv({ ACHIOTE_ASK_PROVIDER: 'glm', GLM_ENDPOINT_STYLE: 'openai-coding' })).toBe('https://api.z.ai/api/coding/paas/v4');
     expect(openAIBaseUrlFromEnv({ ACHIOTE_ASK_PROVIDER: 'glm', GLM_ENDPOINT_STYLE: 'openai-coding', GLM_OPENAI_BASE_URL: 'https://custom.z.ai/v4' })).toBe('https://custom.z.ai/v4');
     expect(openAICompatibleProviderReady('https://api.openai.com/v1', undefined)).toBe(false);

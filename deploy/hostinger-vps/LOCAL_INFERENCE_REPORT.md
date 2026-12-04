@@ -3,7 +3,7 @@
 
 ## Test Setup
 
-- **Inference server:** NUC Box Evo X2 at `100.66.225.85:1234` (LM Studio, OpenAI-compatible)
+- **Inference server:** NUC Box Evo X2 at `<nucbox-tailnet-host>:1234` (LM Studio, OpenAI-compatible)
 - **Network:** Tailscale
 - **Test method:** Sequential single-model testing with exponential backoff retries
 - **Wait between models:** 10s to avoid server contention
@@ -53,7 +53,7 @@ Reliably calls `collect_food_memory` and `plan_dish_research`, then stops withou
 ```env
 ACHIOTE_ASK_PROVIDER=local
 ACHIOTE_ASK_MODEL=qwen3.6-35b-a3b
-LOCAL_INFERENCE_BASE_URL=http://100.66.225.85:1234/v1
+LOCAL_INFERENCE_BASE_URL=http://<nucbox-tailnet-host>:1234/v1
 LOCAL_INFERENCE_TIMEOUT_MS=120000
 ```
 
@@ -61,7 +61,7 @@ LOCAL_INFERENCE_TIMEOUT_MS=120000
 ```env
 ACHIOTE_ASK_PROVIDER=local
 ACHIOTE_ASK_MODEL=qwen3.5-0.8b
-LOCAL_INFERENCE_BASE_URL=http://100.66.225.85:1234/v1
+LOCAL_INFERENCE_BASE_URL=http://<nucbox-tailnet-host>:1234/v1
 LOCAL_INFERENCE_TIMEOUT_MS=60000
 ```
 
@@ -69,7 +69,7 @@ LOCAL_INFERENCE_TIMEOUT_MS=60000
 ```env
 ACHIOTE_ASK_PROVIDER=local
 ACHIOTE_ASK_MODEL=qwen3.5-2b
-LOCAL_INFERENCE_BASE_URL=http://100.66.225.85:1234/v1
+LOCAL_INFERENCE_BASE_URL=http://<nucbox-tailnet-host>:1234/v1
 LOCAL_INFERENCE_TIMEOUT_MS=90000
 ```
 

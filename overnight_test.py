@@ -30,7 +30,7 @@ from pathlib import Path
 # ── Config ────────────────────────────────────────────────────────────────────
 
 ACHIOTE_URL = os.environ.get("ACHIOTE_TEST_URL", "https://achiote.kyanitelabs.tech")
-LOCAL_INFERENCE_URL = os.environ.get("ACHIOTE_TEST_LOCAL_INFERENCE_URL", "http://100.66.225.85:1234/v1")
+LOCAL_INFERENCE_URL = os.environ.get("ACHIOTE_TEST_LOCAL_INFERENCE_URL", "http://127.0.0.1:1234/v1")
 MODEL = os.environ.get("ACHIOTE_TEST_MODEL", "qwen3.6-35b-a3b")
 API_KEY = os.environ.get("ACHIOTE_TEST_API_KEY", "")
 if not API_KEY:

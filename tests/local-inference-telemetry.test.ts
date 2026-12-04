@@ -135,7 +135,7 @@ describe('cross-provider model telemetry', () => {
   it('normalizes local canary and weak-cloud rows into one telemetry shape', () => {
     const local = normalizeLocalCanarySummary({
       model: 'qwen3.5-4b',
-      baseUrl: 'http://100.66.225.85:1234/v1',
+      baseUrl: 'http://100.64.0.1:1234/v1',
       generatedAt: '2026-04-30T18:00:00.000Z',
       results: [{
         id: 'boundary_claims',
@@ -221,7 +221,7 @@ describe('cross-provider model telemetry', () => {
 
     const profiler = normalizeLocalProfilerArtifact({
       model: 'qwen3.6-35b-a3b',
-      baseUrl: 'http://100.66.225.85:1234/v1',
+      baseUrl: 'http://100.64.0.1:1234/v1',
       endpointStyle: 'native-chat',
       profile: 'speed',
       events: [{
@@ -241,7 +241,7 @@ describe('cross-provider model telemetry', () => {
       provider: 'local',
       model: 'qwen3.6-35b-a3b',
       endpointStyle: 'native-chat',
-      baseUrl: 'http://100.66.225.85:1234/v1',
+      baseUrl: 'http://100.64.0.1:1234/v1',
     });
   });
 

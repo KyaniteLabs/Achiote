@@ -1,6 +1,6 @@
 # Achiote Local Inference — Overnight Test Report
 *Generated: 2026-04-28 06:55 UTC*
-*Model: qwen3.6-35b-a3b @ http://100.66.225.85:1234/v1*
+*Model: qwen3.6-35b-a3b @ http://<nucbox-tailnet-host>:1234/v1*
 
 ## Summary
 
