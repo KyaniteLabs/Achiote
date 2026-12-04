@@ -155,5 +155,8 @@
     "food-memory",
     "nostalgia",
     "privacy"
-  ]
+  ],
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  }
 }
