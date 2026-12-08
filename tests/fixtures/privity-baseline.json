@@ -14,17 +14,5 @@
   "docs/agent-law/empower-orchestrator.md": {
     "max": 1,
     "reason": "Agent-law document; the one-line fix needs the maintainer's approval."
-  },
-  "scripts/local-canary-qa.mjs": {
-    "max": 1,
-    "reason": "PR #319 (open) scrubs this file; remove the entry once it merges."
-  },
-  "scripts/local-inference-profiler.mjs": {
-    "max": 1,
-    "reason": "PR #319 (open) scrubs this file; remove the entry once it merges."
-  },
-  "scripts/weak-cloud-overnight.mjs": {
-    "max": 4,
-    "reason": "PR #319 (open) scrubs this file; remove the entry once it merges."
   }
 }
