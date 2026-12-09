@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import { httpServerSource, compiledHttpServerSource } from './helpers/http-server-source.js';
 
 /**
  * The OpenAPI documents in docs/ are the machine-readable contract for the
@@ -12,8 +13,7 @@ import fs from 'node:fs';
  * GET /events.
  */
 
-const SERVER_SOURCE = 'src/http-server.ts';
-const COMPILED_SERVER = 'dist/http-server.js';
+// The server is src/http-server.ts plus the route modules under src/http/ (card t_81c865bb, L4#13).
 
 /**
  * Spec paths that are deliberately documented without a `pathname ===` match
@@ -37,7 +37,7 @@ type Spec = {
 };
 
 describe('openapi route coverage', () => {
-  const serverSource = fs.readFileSync(SERVER_SOURCE, 'utf8');
+  const serverSource = httpServerSource();
   const implemented = unique(implementedPaths(serverSource));
   const spec = JSON.parse(fs.readFileSync('docs/openapi.json', 'utf8')) as Spec;
   const specPaths = unique(Object.keys(spec.paths ?? {}));
@@ -74,15 +74,16 @@ describe('openapi route coverage', () => {
     );
   });
 
-  it('parses the same route table from the compiled server when dist/ exists', () => {
-    if (!fs.existsSync(COMPILED_SERVER)) {
+  it('parses the same route table from the compiled server modules when dist/ exists', () => {
+    const compiledSource = compiledHttpServerSource();
+    if (compiledSource === null) {
       // Plain `npm test` without `npm run build` has no compiled artifact to
       // compare against; `npm run check` builds before testing, so CI always
       // exercises this assertion.
       return;
     }
-    const compiled = unique(implementedPaths(fs.readFileSync(COMPILED_SERVER, 'utf8')));
-    expect(compiled, 'compiled dist/http-server.js drifted from src/http-server.ts routes').toEqual(
+    const compiled = unique(implementedPaths(compiledSource));
+    expect(compiled, 'compiled dist/http-server.js + dist/http/* drifted from the src route table').toEqual(
       implemented,
     );
   });

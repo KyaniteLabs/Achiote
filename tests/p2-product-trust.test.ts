@@ -11,6 +11,7 @@ import {
 } from '../src/lib/memory-workflow.js';
 import { extractResearchFindings } from '../src/lib/research-provenance.js';
 import type { ResearchRecord } from '../src/lib/types.js';
+import { askEngineSource } from './helpers/ask-engine-source.js';
 
 describe('P2 product trust improvements', () => {
   it('threads dietary/allergen/religious constraints into minimum viable cue safety and substitution logic', () => {
@@ -159,7 +160,7 @@ describe('P2 product trust improvements', () => {
   it('preserves current user location for local proxy cue generation', () => {
     // The /ask orchestration (user-location inference + cue tool wiring + local cue-language guard) was
     // extracted into the transport-neutral engine; the HTTP surface delegates to it.
-    const engine = fs.readFileSync('src/core/ask-engine.ts', 'utf8');
+    const engine = askEngineSource();
 
     expect(engine).toContain('inferUserLocation');
     expect(engine).toContain("toolName === 'collect_food_memory'");

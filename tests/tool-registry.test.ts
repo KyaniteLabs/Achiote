@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { anthropicTools, toolRegistry, toolNames, outputSchemas, findToolDefinition, executeToolDefinition, defaultToolExecutionContext } from '../src/tools/tool-registry.js';
+import { askEngineSource } from './helpers/ask-engine-source.js';
 
 const expectedToolNames = [
   'analyze_nostalgic_dish',
@@ -413,7 +414,7 @@ describe('shared tool registry', () => {
     const httpSource = fs.readFileSync('src/http-server.ts', 'utf8');
     // The /ask tool execution wiring was extracted into the transport-neutral engine; the HTTP surface
     // delegates to it. The registry must stay wired (executeToolDefinition), just from the engine now.
-    const engineSource = fs.readFileSync('src/core/ask-engine.ts', 'utf8');
+    const engineSource = askEngineSource();
     // Tool wiring for every surface now flows through the shared deps factory.
     const depsSource = fs.readFileSync('src/core/ask-engine-deps.ts', 'utf8');
     const smokeSource = fs.readFileSync('scripts/package-smoke.mjs', 'utf8');
