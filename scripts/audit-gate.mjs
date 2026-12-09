@@ -2,24 +2,14 @@
 /**
  * Dependency-audit gate.
  *
- * Runs `npm audit` twice — once over the full tree and once over the
- * production tree — then applies the policy in scripts/lib/audit-gate.mjs:
- *
- *   - A production dependency advisory at moderate or worse fails the gate.
- *   - A dev-dependency advisory at moderate or worse fails the gate unless it
- *     is listed in ACCEPTED_DEV_ADVISORIES with a written reason and a
- *     review-by date that has not passed — and only up to the severity the
- *     acceptance declares; a worse re-rating fails.
- *   - An advisory whose severity is missing or unrecognized fails the gate in
- *     either scope; it is never counted as below-threshold.
- *
- * Every advisory found is printed, so accepted and below-threshold findings
- * stay visible instead of disappearing behind the exit code.
+ * Runs `npm audit` over the full tree and over the production tree, then applies
+ * the policy in scripts/lib/audit-gate.mjs. Every advisory found is printed; a
+ * blocked production advisory prints its fix.
  *
  * Exit codes: 0 = gate passed, 1 = gate failed, 2 = the audit could not run.
  */
 import { spawnSync } from 'node:child_process';
-import { evaluateAudit, parseAuditReport, DEFAULT_BLOCKING_SEVERITY } from './lib/audit-gate.mjs';
+import { evaluateAudit, failureSummary, fixGuidance, parseAuditReport, DEFAULT_BLOCKING_SEVERITY } from './lib/audit-gate.mjs';
 
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
@@ -65,10 +55,15 @@ function main() {
   }
   for (const record of result.blocked) {
     console.error(`BLOCKED (${record.scope}): ${describe(record)} — ${record.reason}`);
+    for (const line of fixGuidance(record)) {
+      console.error(`  ${line}`);
+    }
   }
 
+  for (const line of failureSummary(result)) {
+    console.error(line);
+  }
   if (result.blocked.length > 0) {
-    console.error('Audit gate failed. See SECURITY.md for the accepted-dev-advisory process.');
     return 1;
   }
   console.log('Audit gate passed.');

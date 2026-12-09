@@ -1,0 +1,18 @@
+{
+  ".cursorrules": {
+    "max": 1,
+    "reason": "Agent-instruction file; the one-line fix needs the maintainer's approval."
+  },
+  ".github/copilot-instructions.md": {
+    "max": 1,
+    "reason": "Agent-instruction file; the one-line fix needs the maintainer's approval."
+  },
+  ".windsurfrules": {
+    "max": 1,
+    "reason": "Agent-instruction file; the one-line fix needs the maintainer's approval."
+  },
+  "docs/agent-law/empower-orchestrator.md": {
+    "max": 1,
+    "reason": "Agent-law document; the one-line fix needs the maintainer's approval."
+  }
+}

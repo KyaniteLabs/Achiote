@@ -31,12 +31,9 @@ export const DEFAULT_BLOCKING_SEVERITY = 'moderate';
  * date so the exception is re-examined on a schedule. An advisory re-rated
  * above the declared ceiling blocks until the acceptance is re-evaluated.
  *
- * Currently empty: GHSA-fc5q-39xc-vjpf (picomatch ReDoS) was withdrawn
- * upstream on 2026-11-18 (OSV `withdrawn`), npm audit stopped reporting it,
- * and the entry was removed via the gate's stale-acceptance path. If that
- * advisory — or any successor — returns, the gate fails closed until a
- * fresh acceptance is written. SECURITY.md records the 2026-11-18
- * evaluation and the closure.
+ * Currently empty. SECURITY.md records the one entry the list has held and
+ * how it closed; if that advisory or a successor returns, the gate fails
+ * closed until a fresh acceptance is written.
  */
 export const ACCEPTED_DEV_ADVISORIES = [];
 
@@ -91,6 +88,9 @@ export function advisoryMap(vulnerabilities) {
           severity: String(via.severity ?? entry?.severity ?? '').toLowerCase(),
           title: via.title ?? '',
           url: via.url ?? '',
+          range: typeof via.range === 'string' ? via.range : '',
+          fix: entry?.fixAvailable ?? false,
+          vulnerablePackage: name,
         });
       }
     }
@@ -122,6 +122,7 @@ export function advisoryMap(vulnerabilities) {
         continue;
       }
       current.packages.add(name);
+      if (item.fix && typeof item.fix === 'object' && !item.fix.isSemVerMajor) current.fix = item.fix;
       if ([severityRank(current.severity), severityRank(item.severity)].some((rank) => rank < 0)) {
         // One sighting without a recognizable severity means the advisory's
         // true severity is unknown. Keep it unknown so the policy blocks
@@ -143,6 +144,49 @@ function packageList(advisory) {
 
 function unknownSeverityReason(severity) {
   return `advisory severity is missing or unrecognized (${severity || 'none reported'}); failing closed`;
+}
+
+/**
+ * The root-cause fix for a blocked production advisory, one line per step.
+ * Empty for dev-scope blocks, which SECURITY.md governs.
+ */
+export function fixGuidance(record) {
+  if (record?.scope !== 'production') return [];
+  const pkg = record.vulnerablePackage ?? record.fix?.name ?? record.packages?.[0] ?? 'the vulnerable package';
+  const lines = [];
+  const fix = record.fix;
+  if (fix === true) {
+    lines.push(
+      `Fix: npm reports this is fixable without a major bump. Run \`npm audit fix\` and commit package-lock.json (or pin explicitly with an overrides entry in package.json), then re-run npm run audit:gate.`,
+    );
+  } else if (fix && typeof fix === 'object' && fix.version) {
+    lines.push(
+      fix.isSemVerMajor
+        ? `Fix: npm reports the only fixed release of "${fix.name}" is ${fix.version}, a major bump; an override cannot reach it. Upgrade the dependency that declares it and run the full suite.`
+        : `Fix: pin "${fix.name}" to ${fix.version}, which is inside the dependent's range. Run: npm pkg set overrides."${fix.name}"="^${fix.version}" && npm install, then re-run npm run audit:gate.`,
+    );
+  } else {
+    lines.push(
+      `Fix: npm cannot apply a fix itself for "${pkg}" versions ${record.range || 'in this advisory'}. That is not proof that no patched release exists: compare \`npm view ${pkg} versions --json\` with that range and the dependent's spec, and pin a fitting release with overrides. If none fits, replace the dependent. A production advisory cannot be accepted.`,
+    );
+  }
+  lines.push(
+    `Being present on the base branch too is not an exemption: this gate blocks every pull request until package-lock.json changes.`,
+    `Before calling the fix out of range, read the dependent's spec with \`npm explain ${pkg} --omit=dev\` and the release list with \`npm view ${pkg} versions --json\`.`,
+  );
+  return lines;
+}
+
+/**
+ * The closing line of a failed gate: the fix path for a production block,
+ * SECURITY.md otherwise.
+ */
+export function failureSummary(result) {
+  if (result.blocked.length === 0) return [];
+  if (result.blocked.some((record) => record.scope === 'production')) {
+    return ['Audit gate failed on a production advisory. Change package-lock.json as the Fix lines above describe; the SECURITY.md acceptance process applies to dev dependencies only.'];
+  }
+  return ['Audit gate failed. See SECURITY.md for the accepted-dev-advisory process.'];
 }
 
 /**
@@ -196,7 +240,7 @@ export function evaluateAudit({
 
   // Rule 1: production dependencies always block.
   for (const [id, advisory] of prod) {
-    const record = { id, severity: advisory.severity, title: advisory.title, packages: packageList(advisory) };
+    const record = { id, severity: advisory.severity, title: advisory.title, packages: packageList(advisory), range: advisory.range, fix: advisory.fix, vulnerablePackage: advisory.vulnerablePackage };
     const rank = severityRank(advisory.severity);
     if (rank < 0) {
       blocked.push({ ...record, scope: 'production', reason: unknownSeverityReason(advisory.severity) });
@@ -206,7 +250,7 @@ export function evaluateAudit({
       belowThreshold.push({ ...record, scope: 'production' });
       continue;
     }
-    blocked.push({ ...record, scope: 'production', reason: 'production dependency advisory has no accepted-risk exemption' });
+    blocked.push({ ...record, scope: 'production', reason: 'production dependency advisory has no accepted-risk exemption; fix the lockfile' });
   }
 
   // Rule 2: dev-only advisories need an accepted entry.

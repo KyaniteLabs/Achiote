@@ -90,7 +90,7 @@ server {
 
 ## Dependency-audit gate and accepted advisories (dev toolchain)
 
-`npm run audit:gate` is the release gate. It runs `npm audit` over the full tree and over the production tree (`--omit=dev`) and applies a strict policy: a production advisory at moderate or worse always fails; a dev-only advisory at moderate or worse also fails **unless** it is listed in `ACCEPTED_DEV_ADVISORIES` in `scripts/lib/audit-gate.mjs` with a written reason, a review-by date, and a declared severity ceiling. Dev advisories are therefore not waived wholesale — a new one breaks the build instead of scrolling past as a warning. Every advisory found is printed so accepted and below-threshold findings stay visible; an advisory re-rated above its accepted ceiling blocks until the acceptance is re-evaluated; an advisory whose severity is missing or unrecognized blocks in either scope rather than counting as below-threshold; and accepted advisories that npm no longer lists are reported as stale so their entries get removed.
+`npm run audit:gate` is the release gate. It runs `npm audit` over the full tree and over the production tree (`--omit=dev`) and applies a strict policy: a production advisory at moderate or worse always fails; a dev-only advisory at moderate or worse also fails **unless** it is listed in `ACCEPTED_DEV_ADVISORIES` in `scripts/lib/audit-gate.mjs` with a written reason, a review-by date, and a declared severity ceiling. A production advisory is never accepted.
 
 **No advisories are currently accepted.** The list has held exactly one entry; the history below records why it existed and how it closed.
 
