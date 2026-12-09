@@ -231,7 +231,12 @@ const MEMORY_RECEIPT_STATUS_LABELS: Record<MemoryReceiptStatus, string> = {
 
 /** Readable product copy for a receipt status token. Display only; never written into `status`. */
 export function memoryReceiptStatusLabel(status: string | undefined): string {
-  return (status && MEMORY_RECEIPT_STATUS_LABELS[status as MemoryReceiptStatus]) || 'Status not recorded';
+  // Own keys only. The table is a plain object, so an invalid status that names an inherited
+  // property (`constructor`, `__proto__`, `toString`) must fall back like any other unknown value
+  // instead of returning that property and printing it in the receipt.
+  return status && Object.hasOwn(MEMORY_RECEIPT_STATUS_LABELS, status)
+    ? MEMORY_RECEIPT_STATUS_LABELS[status as MemoryReceiptStatus]
+    : 'Status not recorded';
 }
 
 export function formatMemoryReceiptMarkdown(receipt: MemoryReceipt): string {
