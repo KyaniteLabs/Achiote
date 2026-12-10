@@ -1,12 +1,27 @@
-/* Achiote privacy-preserving product telemetry. No prompt text, no receipts. */
+/* Achiote privacy-preserving product telemetry. No prompt text, no receipts.
+   Consent gate: every event is dropped unless the visitor has explicitly opted in
+   (localStorage['achiote-consent-analytics'] === 'true', written only by the
+   in-app #consent-analytics toggle in analytics.js). Fail-closed on read errors. */
 (function () {
   'use strict';
+
+  var CONSENT_KEY = 'achiote-consent-analytics';
+
+  function hasConsent() {
+    try {
+      if (localStorage.getItem(CONSENT_KEY) !== 'true') return false;
+    } catch (_) {
+      return false;
+    }
+    var dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+    return !(dnt === '1' || dnt === 'yes');
+  }
 
   function canonicalRoute() {
     var path = window.location.pathname.replace(/\/$/, '') || '/';
     if (path === '/app.html') return '/app';
     if (path === '/index.html') return '/';
-    if (path === '/week6.html') return '/week6';
+    if (path === '/how-it-works.html') return '/how-it-works';
     if (path === '/meaning.html') return '/meaning';
     return path;
   }
@@ -25,6 +40,7 @@
 
   function track(event, props) {
     if (!event || typeof event !== 'string') return;
+    if (!hasConsent()) return;
     var body = JSON.stringify({
       event: event,
       properties: cleanProps(props || {}),
@@ -46,11 +62,17 @@
     }
   }
 
-  window.AchioteTelemetry = { track: track };
+  window.AchioteTelemetry = { track: track, hasConsent: hasConsent };
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (!hasConsent()) return;
     var route = canonicalRoute();
     track('page_view');
     if (route === '/app') track('app_opened');
+  });
+
+  /* If consent is granted in-session before the reload, resume immediately. */
+  document.addEventListener('achiote:consent-changed', function (e) {
+    if (e && e.detail && e.detail.analytics === true) track('consent_granted');
   });
 })();
