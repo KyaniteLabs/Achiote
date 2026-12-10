@@ -127,6 +127,10 @@
     keyRejected: 'Achiote did not accept that key. Check it and enter it again, or ask whoever runs this Achiote for a new one.',
     serverClosed: 'This Achiote is not open to visitors and does not ask for a key. Ask whoever runs it to open it.',
     forbidden: 'This Achiote refused the request, and a key will not change that. Open this page at the address it is served from, or ask whoever runs it.',
+    // Shown while a send waits for /health, and when /health cannot be read at all. The page sends
+    // nothing in either state, which both sentences say.
+    waitingForKeyRequirement: 'One moment. This page is checking whether this Achiote needs a key before it sends anything.',
+    keyRequirementUnknown: 'This page could not find out whether this Achiote needs a key, so nothing was sent. Your words are still in the text box. Try again in a moment, or check your connection.',
   };
 
   // Tri-state on purpose. true: this server checks keys. false: it does not. null: /health did not
@@ -158,12 +162,23 @@
     return keySent ? KEY_GATE_COPY.keyRejected : KEY_GATE_COPY.keyMissing;
   }
 
+  // research-app.js sends nothing while /health is unanswered or unreadable, so a send made in
+  // either state waits and is then sent or refused. These are the words it shows meanwhile.
+  function waitingForKeyRequirement() {
+    return KEY_GATE_COPY.waitingForKeyRequirement;
+  }
+  function keyRequirementUnknown() {
+    return KEY_GATE_COPY.keyRequirementUnknown;
+  }
+
   global.AchioteProductApp = {
     parseSseChunk,
     explainHttpStatus,
     keyRequirementFromHealth,
     composerNote,
     explainRefusedAsk,
+    waitingForKeyRequirement,
+    keyRequirementUnknown,
     appendChatTurn,
     summarizeReceiptForHistory,
     toolLabel,
