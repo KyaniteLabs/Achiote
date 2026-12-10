@@ -60,7 +60,9 @@ describe('P1 launch hardening guardrails', () => {
     const app = fs.readFileSync('docs/landing/app.js', 'utf8');
     const productApp = fs.readFileSync('docs/landing/product-app.js', 'utf8');
     expect(app).toContain('ProductApp.explainHttpStatus');
-    expect(productApp).toContain('The public demo should be open');
+    // 2026-12-10, card t_1e3e7c5b: a 401 names the key. It no longer claims the demo "should be open".
+    expect(productApp).toContain('Achiote needs an API key to answer');
+    expect(productApp).not.toContain('public demo should be open');
     expect(productApp).not.toContain('demo password');
     expect(productApp).toContain('Rate limit exceeded');
     expect(productApp).toContain('Could not parse server response');

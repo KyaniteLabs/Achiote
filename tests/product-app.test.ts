@@ -9,6 +9,9 @@ function loadProductApp() {
   return (context.window as { AchioteProductApp: {
     parseSseChunk(buffer: string, chunk: string): { pending: string; events: Array<{ type: string; data: string }> };
     explainHttpStatus(status: number, detail: string): string;
+    keyRequirementFromHealth(health: unknown): boolean | null;
+    composerNote(keyRequirement: boolean | null): string;
+    explainRefusedAsk(status: number, keyRequirement: boolean | null, keySent: boolean): string;
     appendChatTurn(history: unknown[], userMessage: string, assistantText: string, maxEntries: number): unknown[];
     summarizeReceiptForHistory(receipt: unknown): string;
     toolLabel(name: unknown): string;
@@ -80,11 +83,14 @@ describe('ProductApp browser helpers', () => {
     expect(second.pending).toBe('');
   });
 
-  it('keeps open-demo and rate-limit error copy actionable', () => {
+  it('names the key for a 401 and keeps rate-limit error copy actionable', () => {
     const app = loadProductApp();
 
     expect(app.explainHttpStatus(401, 'missing key')).not.toMatch(/demo password/i);
-    expect(app.explainHttpStatus(401, 'missing key')).toContain('The public demo should be open');
+    // 2026-12-10, card t_1e3e7c5b: a 401 means this server checks keys. The line used to say
+    // "The public demo should be open", which is false on every server that checks keys.
+    expect(app.explainHttpStatus(401, 'missing key')).toBe('Achiote needs an API key to answer. missing key');
+    expect(app.explainHttpStatus(401, '')).toBe('Achiote needs an API key to answer. Enter a valid key, then send again.');
     expect(app.explainHttpStatus(429, 'upgrade')).toBe('Rate limit exceeded. upgrade');
     expect(app.explainHttpStatus(500, '')).toBe('Server error 500. Could not parse server response');
   });
