@@ -15,4 +15,4 @@ The live landing page + app are served from THIS directory
 - Homepage says "a Sunday ritual", never "the shape of a Sunday".
 - Mobile nav links stay visible (no `display:none` on `.nav-links` at max-width:900px), so Meaning is reachable.
 - Mobile body background is `background-attachment: scroll` (fixed looks blurry on phones).
-- The demo stays open: `ACHIOTE_ALLOW_ANON_ASK=true` and `ACHIOTE_ANON_WEB_RECONSTRUCTIONS>=1000` (default is 3/month and locks the demo).
+- The hosted demo asks for a key: anonymous Ask is off (`/ask` answers 401 without a key; `GET /health` reports `authEnabled: true`).
