@@ -235,7 +235,7 @@ h1, h2, h3, h4 {
 
 .btn:disabled, .btn[aria-disabled="true"] { background: #5a3326; color: #a9967f; cursor: not-allowed; transform: none; }
 
-.btn-link {
+.btn-link:not([hidden]) {
   min-height: 44px; padding: 10px 8px; gap: 8px; background: transparent; color: var(--text-0);
   border-radius: 0; border-bottom: 2px solid transparent; font-weight: 700; align-items: center; display: inline-flex;
 }

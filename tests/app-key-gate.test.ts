@@ -867,8 +867,8 @@ describe('/app markup: the gate ships hidden and the static page claims nothing 
     const html = appHtml();
     expect(html).not.toContain('Free · no signup');
     expect(html).not.toContain('The public demo should be open');
-    // The static line is true on every server.
-    expect(html).toContain('No signup · your words stay your words');
+    // The static line is true on every server (updated per t_1de97ef2 to drop "No signup").
+    expect(html).toContain('Your words stay your words');
     // The old sentence comes back, word for word, only when the server says it checks no keys.
     expect(productAppSource()).toContain(`noteOpen: '${OPEN_NOTE}'`);
   });
