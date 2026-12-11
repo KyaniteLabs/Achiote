@@ -30,8 +30,10 @@
     .app-hero .lead { max-width: 60ch; margin: var(--s4) 0 0; }
 
     /* Conversation thread */
-    #thread { display: flex; flex-direction: column; gap: var(--s5); padding-bottom: clamp(208px, 26vh, 288px); }
-    .msg { max-width: 100%; scroll-margin-bottom: clamp(196px, 24vh, 280px); }
+    /* --key-gate-height stays 0 until research-app.js opens the key gate, so on a server that takes
+       no key these two values are exactly what they were. */
+    #thread { --key-gate-height: 0px; display: flex; flex-direction: column; gap: var(--s5); padding-bottom: clamp(208px, 26vh, 288px); }
+    .msg { max-width: 100%; scroll-margin-bottom: calc(clamp(196px, 24vh, 280px) + var(--key-gate-height)); }
     .msg.user {
       align-self: flex-end; max-width: 86%;
       background: var(--achiote); color: var(--text-0);
@@ -179,13 +181,33 @@
       background: transparent;
     }
     .composer-bar {
-      display: flex; align-items: flex-end; gap: var(--s2);
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2);
       background: #fff7e8; color: #2a1a0f;
       border: 1px solid rgba(252,239,218,0.52); border-radius: var(--r-lg);
       padding: 8px 8px 8px 16px; box-shadow: 0 12px 34px rgba(0,0,0,0.4);
       transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
     }
     .composer-bar:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(216,71,42,0.16), 0 12px 34px rgba(0,0,0,0.4); }
+    /* Key gate (2026-12-10). It ships `hidden`. research-app.js removes that only when the public
+       GET /health reports authEnabled, so it is on screen before the first send and never appears on
+       a server that takes no key. It is one row of the composer bar, with the statement and the field
+       side by side where they fit and stacked where they do not: the composer grows by about 44px
+       instead of a second card's 103px, so the fresh page still fits a 1080p viewport. The explicit
+       [hidden] rule outranks the display value on .key-gate (the #mic-btn lesson). */
+    #key-gate[hidden] { display: none; }
+    .key-gate { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+    .key-gate-label { flex: 0 1 auto; margin: 0; font-size: 0.88rem; font-weight: 700; line-height: 1.4; }
+    /* The border is the only edge of the field on the cream bar, so it is a solid 4.5:1 tone. */
+    #api-key {
+      flex: 1 1 200px; min-width: 0; box-sizing: border-box;
+      font: inherit; font-size: 0.95rem; line-height: 1.3; color: #2a1a0f;
+      background: #fffdf7; border: 1px solid #876d50; border-radius: var(--r-sm);
+      padding: 7px 12px; caret-color: var(--achiote-deep);
+    }
+    #api-key::placeholder { color: #876d50; opacity: 1; }
+    #api-key:focus-visible { outline: 2px solid var(--achiote); outline-offset: 2px; }
+    /* While the gate is open, the empty voice-status line gives its reserved height back. */
+    .composer:has(#key-gate:not([hidden])) .voice-status:empty { display: none; }
     #composer-input {
       flex: 1; border: 0; outline: none; background: transparent; resize: none;
       font: inherit; font-size: 0.98rem; line-height: 1.48; color: #2a1a0f;
@@ -281,6 +303,10 @@
       <div class="app-shell">
         <p class="voice-status" id="voice-status" aria-live="polite"></p>
         <div class="composer-bar">
+          <div class="key-gate" id="key-gate" hidden>
+            <label class="key-gate-label" for="api-key">This Achiote needs an API key to answer.</label>
+            <input id="api-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your API key" />
+          </div>
           <button class="icon-btn" id="mic-btn" type="button" hidden aria-label="Speak your memory (transcribes to text)" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><line x1="12" y1="18" x2="12" y2="22"></line></svg>
           </button>
@@ -292,7 +318,7 @@
       </div>
     </div>
     <div class="composer-copy">
-      <p class="app-note">Free · no signup · your words stay your words</p>
+      <p class="app-note" id="app-note">No signup · your words stay your words</p>
       <p class="app-safety">Not medical, allergy, or nutritional advice. Achiote cannot guarantee any food is safe for you. Check ingredients yourself, ask a qualified professional about allergies or dietary needs, and taste at your own risk.</p>
       <div class="consent-row">
         <label class="consent-toggle" for="consent-analytics">
@@ -314,8 +340,8 @@
 
   <script src="analytics.js?v=2" defer></script>
   <script src="site-telemetry.js?v=2" defer></script>
-  <script src="product-app.js?v=1" defer></script>
-  <script src="research-app.js?v=14" defer></script>
+  <script src="product-app.js?v=3" defer></script>
+  <script src="research-app.js?v=16" defer></script>
   <script src="reveal.js" defer></script>
 </body>
 </html>

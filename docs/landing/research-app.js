@@ -15,10 +15,16 @@
   var sendBtn  = $('send-btn');
   var micBtn   = $('mic-btn');
   var vstatus  = $('voice-status');
+  var keyGate  = $('key-gate');
+  var keyInput = $('api-key');
+  var appNote  = $('app-note');
 
   var history = [];            // full conversation, sent on every /ask  -> continuity
   var busy = false;
   var recorder = null, chunks = [], voiceReady = false;
+  // What the public GET /health said about this server: true = it checks keys, false = it does not,
+  // null = it has not said. Decided by keyRequirementFrom() below, never guessed.
+  var keyRequirement = null;
 
   /* ----------------------------- helpers ----------------------------- */
   function esc(s) {
@@ -168,6 +174,14 @@
   function clearTyping(aiEl) {
     var t = aiEl.querySelector('.typing');
     if (t) t.remove();
+  }
+  // A message from the page itself, in the turn's own bubble. Set as text, never HTML.
+  function addNotice(aiEl, text) {
+    clearTyping(aiEl);
+    var e = document.createElement('div');
+    e.className = 'ai-text err';
+    e.textContent = text;
+    aiEl.appendChild(e);
   }
 
   /* ------------------------------ trace ------------------------------ */
@@ -365,9 +379,179 @@
     })();
   }
 
+  /* ------------------------------ key gate --------------------------- */
+  // 2026-12-10, card t_1e3e7c5b. The hosted demo takes a key, but this page could not send one and
+  // called the refusal an interruption. GET /health is public and reports authEnabled, so the page
+  // asks it before anything is sent. A server that checks keys shows the key field up front; a
+  // server that does not leaves this page exactly as it was. The decision table and the
+  // sentences live in product-app.js and are unit-tested there.
+  //
+  // Until /health has answered, nothing that carries the visitor's words leaves this page: no
+  // /ask and no /voice/transcribe. A send attempted before then waits in the composer and goes
+  // out, or is refused by name, when the answer lands. A /health that fails or hangs is asked
+  // again. A page that still has no answer sends nothing, says so, and asks again on the next send.
+  var HEALTH_RETRY_DELAYS_MS = [1000, 3000];
+  var HEALTH_TIMEOUT_MS = 5000;
+  var WAITING_NOTICE_DELAY_MS = 600;
+  var healthProbing = false;      // a /health attempt is in flight or scheduled
+  var keyRequirementKnown = [];   // runs once /health has said true or false
+  var heldSend = null;            // { metadata }: a send waiting for that answer; its words are in the composer
+  var waitingBubble = null;       // the page's own bubble while a send waits
+  var waitingNoticeTimer = null;
+  function keyRequirementFrom(health) {
+    var app = window.AchioteProductApp;
+    if (app && typeof app.keyRequirementFromHealth === 'function') return app.keyRequirementFromHealth(health);
+    // Without product-app.js the page cannot send before the answer either, so it reads the same
+    // field the same way, and claims nothing when the body does not have it.
+    if (!health || typeof health !== 'object') return null;
+    if (health.authEnabled === true) return true;
+    if (health.authEnabled === false) return false;
+    return null;
+  }
+  function keyField() {
+    return keyInput ? String(keyInput.value || '').trim() : '';
+  }
+  function whenKeyRequirementKnown(run) {
+    if (keyRequirement !== null) { run(); return; }
+    keyRequirementKnown.push(run);
+  }
+  // Make the page match what /health said. Nothing happens while the answer is unknown.
+  function applyKeyRequirement() {
+    if (keyRequirement === true && keyGate && keyGate.hidden) {
+      keyGate.hidden = false;
+      // The gate makes the sticky composer taller, so the last message keeps clear of it.
+      var gateHeight = keyGate.getBoundingClientRect ? Math.ceil(keyGate.getBoundingClientRect().height) : 0;
+      if (thread) thread.style.setProperty('--key-gate-height', (gateHeight + 8) + 'px');
+    }
+    var app = window.AchioteProductApp;
+    var note = app && typeof app.composerNote === 'function' ? app.composerNote(keyRequirement) : '';
+    if (appNote && note) appNote.textContent = note;
+  }
+  // One attempt. Resolves, never rejects, once the answer is stored: true, false, or null when this
+  // attempt could not tell.
+  function readHealth() {
+    // No cache: the answer must describe the server as it is now, not as a stored copy had it.
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, HEALTH_TIMEOUT_MS) : null;
+    var init = { cache: 'no-store' };
+    if (controller) init.signal = controller.signal;
+    return fetch('/health?ts=' + Date.now(), init)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (health) { keyRequirement = keyRequirementFrom(health); })
+      .catch(function () { keyRequirement = null; })
+      .then(function () { if (timer !== null) clearTimeout(timer); });
+  }
+  // Ask until /health answers or the attempts run out. Runs at load, and again on a send that
+  // finds no answer.
+  function initKeyGate() {
+    if (healthProbing) return;
+    healthProbing = true;
+    var attempt = 0;
+    function probe() {
+      readHealth().then(function () {
+        if (keyRequirement !== null) {
+          applyKeyRequirement();
+          releaseHeldSend();
+          keyRequirementKnown.forEach(function (run) { run(); });
+          keyRequirementKnown = [];
+          // Last: while this is true no new round can start, so a released send can never
+          // begin another round and spin the page.
+          healthProbing = false;
+        } else if (attempt < HEALTH_RETRY_DELAYS_MS.length) {
+          setTimeout(probe, HEALTH_RETRY_DELAYS_MS[attempt]);
+          attempt += 1;
+        } else {
+          failHeldSend();
+          healthProbing = false;
+        }
+      });
+    }
+    probe();
+  }
+  // Plain words for a refused ask. Without product-app.js the page still names the key for a 401:
+  // the general failure sentence must never stand in for a refusal.
+  function refusedAskWords(status, keySent) {
+    var app = window.AchioteProductApp;
+    if (app && typeof app.explainRefusedAsk === 'function') return app.explainRefusedAsk(status, keyRequirement, keySent);
+    if (status === 401) return 'This Achiote needs an API key. Enter it in the key field, then send again.';
+    if (status === 403) return 'This Achiote refused the request. A key will not change that.';
+    return '';
+  }
+  // Plain words while a send waits for /health, and for when /health cannot be read at all.
+  function waitingWords() {
+    var app = window.AchioteProductApp;
+    return app && typeof app.waitingForKeyRequirement === 'function'
+      ? app.waitingForKeyRequirement()
+      : 'One moment. This page is checking whether this Achiote needs a key before it sends anything.';
+  }
+  function unknownWords() {
+    var app = window.AchioteProductApp;
+    return app && typeof app.keyRequirementUnknown === 'function'
+      ? app.keyRequirementUnknown()
+      : 'This page could not find out whether this Achiote needs a key, so nothing was sent. Your words are still in the text box. Try again in a moment, or check your connection.';
+  }
+  // /health has not said whether this server checks keys, so nothing is sent yet. The words wait
+  // in the composer, where the visitor can still change them.
+  function holdSend(text, metadata) {
+    if (input && text != null) input.value = text;
+    heldSend = { metadata: metadata };
+    // A quick answer needs no message. A slow one gets one, so the wait is never a silent click.
+    if (waitingNoticeTimer === null) waitingNoticeTimer = setTimeout(showWaiting, WAITING_NOTICE_DELAY_MS);
+    initKeyGate();
+  }
+  function showWaiting() {
+    waitingNoticeTimer = null;
+    if (!heldSend) return;
+    showThread();
+    waitingBubble = addAI();
+    addNotice(waitingBubble, waitingWords());
+    scrollDown();
+  }
+  function hideWaiting() {
+    if (waitingNoticeTimer !== null) { clearTimeout(waitingNoticeTimer); waitingNoticeTimer = null; }
+    if (waitingBubble) { waitingBubble.remove(); waitingBubble = null; }
+  }
+  // /health answered: the waiting send now takes the same path as any other send.
+  function releaseHeldSend() {
+    if (!heldSend) return;
+    var metadata = heldSend.metadata;
+    heldSend = null;
+    hideWaiting();
+    send(undefined, metadata);
+  }
+  // /health could not be read: nothing was sent, and nothing will be until a later send finds out.
+  function failHeldSend() {
+    if (!heldSend) return;
+    heldSend = null;
+    hideWaiting();
+    showThread();
+    addNotice(addAI(), unknownWords());
+    scrollDown();
+  }
+  function showThread() {
+    if (welcome) welcome.classList.add('hide');
+    thread.classList.add('active');
+  }
+  // After a refusal on a server that checks keys, put the visitor one step from the retry: key
+  // field focused, refused words back in an empty composer.
+  function recoverFromRefusal(status, message) {
+    if (status !== 401 || keyRequirement !== true) return;
+    focusKeyField();
+    if (input && !String(input.value || '').trim()) input.value = message;
+  }
+  function focusKeyField() {
+    if (!keyInput || !keyInput.focus) return;
+    keyInput.focus();
+    if (keyInput.select) keyInput.select();
+  }
+
   /* ------------------------------ auth ------------------------------- */
+  // The key lives in the field, which lives in memory only: this page never writes it to storage.
   function headers() {
-    return { 'Content-Type': 'application/json' };
+    var h = { 'Content-Type': 'application/json' };
+    var key = keyField();
+    if (key) h['x-api-key'] = key;
+    return h;
   }
 
   /* --------------------------- send / run ---------------------------- */
@@ -378,12 +562,18 @@
       category: metadata && metadata.category || 'none',
       hasHistory: history.length > 0
     });
+    var requestHeaders = headers();
+    var keySent = Boolean(requestHeaders['x-api-key']);
     return fetch(ASK, {
       method: 'POST',
-      headers: headers(),
+      headers: requestHeaders,
       body: JSON.stringify({ message: message, history: history, consent: { qualitySignals: false } })
     }).then(function (res) {
-      if (!res.ok) throw new Error('status ' + res.status);
+      if (!res.ok) {
+        var refused = new Error('status ' + res.status);
+        refused.status = res.status;
+        throw refused;
+      }
       return streamInto(res, aiEl, message).then(function () {
         track('ask_succeeded', {
           source: metadata && metadata.source || 'typed',
@@ -392,11 +582,16 @@
         });
       });
     }).catch(function (err) {
-      clearTyping(aiEl);
-      var e = document.createElement('div');
-      e.className = 'ai-text err';
-      e.textContent = 'Something interrupted the researcher. Give it another try in a moment.';
-      aiEl.appendChild(e);
+      var status = err && typeof err.status === 'number' ? err.status : 0;
+      var words = status ? refusedAskWords(status, keySent) : '';
+      if (words) {
+        // A refusal the page can name is never dressed up as an interruption.
+        recoverFromRefusal(status, message);
+        addNotice(aiEl, words);
+        scrollDown();
+      } else {
+        addNotice(aiEl, 'Something interrupted the researcher. Give it another try in a moment.');
+      }
       track('ask_failed', {
         source: metadata && metadata.source || 'typed',
         category: metadata && metadata.category || 'none',
@@ -404,16 +599,34 @@
         reason: 'request_failed'
       });
     }).then(function () {
-      busy = false; sendBtn.disabled = false; input.focus();
+      busy = false; sendBtn.disabled = false;
+      // After a refusal the focus stays on the key field: the visitor is one paste from the retry.
+      if (!keyInput || document.activeElement !== keyInput) input.focus();
     });
+  }
+
+  // /health says this server checks keys and none is entered, so the server would refuse. Say so
+  // before the words travel, and keep them in the composer for the retry.
+  var blockNotice = null;
+  function refuseBeforeSending(val) {
+    input.value = val;
+    showThread();
+    if (!blockNotice || blockNotice.parentNode !== thread) {
+      blockNotice = addAI();
+      addNotice(blockNotice, refusedAskWords(401, false));
+    }
+    scrollDown();
+    focusKeyField();
   }
 
   function send(text, metadata) {
     var val = (text != null ? text : input.value).trim();
     if (!val || busy) return;
+    // The page does not know yet whether this server checks keys, so nothing is sent until it does.
+    if (keyRequirement === null) { holdSend(text != null ? val : null, metadata); return; }
+    if (keyRequirement === true && !keyField()) { refuseBeforeSending(val); return; }
     input.value = '';
-    if (welcome) welcome.classList.add('hide');
-    thread.classList.add('active');
+    showThread();
     addUser(val);
     var aiEl = addAI();
     scrollDown();
@@ -428,8 +641,11 @@
       var ready = cfg && cfg.stt && cfg.stt.ready;
       var canRecord = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined';
       if (!ready || !canRecord) return;            // progressive enhancement
-      voiceReady = true;
-      micBtn.hidden = false;
+      // The mic sends the visitor's voice to the server, so it waits for /health like a send does.
+      whenKeyRequirementKnown(function () {
+        voiceReady = true;
+        micBtn.hidden = false;
+      });
     }).catch(function () { /* mic stays hidden; chat works */ });
   }
   function b64(blob) {
@@ -499,4 +715,5 @@
   });
 
   initVoice();
+  initKeyGate();
 })();

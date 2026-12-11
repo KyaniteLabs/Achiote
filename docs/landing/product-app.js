@@ -17,7 +17,7 @@
 
   function explainHttpStatus(status, detail) {
     const suffix = String(detail || '').trim();
-    if (status === 401) return `The public demo should be open. Reload once, then contact support if this continues. ${suffix}`.trim();
+    if (status === 401) return `Achiote needs an API key to answer. ${suffix || 'Enter a valid key, then send again.'}`.trim();
     if (status === 429) return `Rate limit exceeded. ${suffix}`.trim();
     if (status === 413) return `Message is too large. ${suffix}`.trim();
     if (status === 415) return `Server expected JSON but received a different content type. ${suffix}`.trim();
@@ -115,9 +115,70 @@
     return ownLabel(RECEIPT_STATUS_LABELS, status);
   }
 
+  // 2026-12-10, card t_1e3e7c5b: the hosted demo takes a key, but /app said "Free · no signup" and
+  // could not send one. GET /health is public and reports `authEnabled`. The page asks it before
+  // anything is sent; these helpers turn that answer into what is true for this server.
+  // research-app.js owns the DOM and the request. Content owns these sentences and may reword them.
+  const KEY_GATE_COPY = {
+    noteUnknown: 'No signup · your words stay your words',
+    noteOpen: 'Free · no signup · your words stay your words',
+    noteKeyRequired: 'This page does not save your key · your words stay your words',
+    keyMissing: 'This Achiote needs an API key before it can answer. Ask whoever runs it for one. Enter the key in the key field, then send again.',
+    keyRejected: 'Achiote did not accept that key. Check it and enter it again, or ask whoever runs this Achiote for a new one.',
+    serverClosed: 'This Achiote is not open to visitors and does not ask for a key. Ask whoever runs it to open it.',
+    forbidden: 'This Achiote refused the request, and a key will not change that. Open this page at the address it is served from, or ask whoever runs it.',
+    // Shown while a send waits for /health, and when /health cannot be read at all. The page sends
+    // nothing in either state, which both sentences say.
+    waitingForKeyRequirement: 'One moment. This page is checking whether this Achiote needs a key before it sends anything.',
+    keyRequirementUnknown: 'This page could not find out whether this Achiote needs a key, so nothing was sent. Your words are still in the text box. Try again in a moment, or check your connection.',
+  };
+
+  // Tri-state on purpose. true: this server checks keys. false: it does not. null: /health did not
+  // say (the request failed, the body was not the expected JSON, or the field is missing), so the
+  // page must neither claim "Free" nor claim a key is needed.
+  function keyRequirementFromHealth(health) {
+    if (!health || typeof health !== 'object') return null;
+    if (health.authEnabled === true) return true;
+    if (health.authEnabled === false) return false;
+    return null;
+  }
+
+  // The line under the composer must be true for this server.
+  function composerNote(keyRequirement) {
+    if (keyRequirement === true) return KEY_GATE_COPY.noteKeyRequired;
+    if (keyRequirement === false) return KEY_GATE_COPY.noteOpen;
+    return KEY_GATE_COPY.noteUnknown;
+  }
+
+  // Plain words for a refused /ask, decided only by what the page knows. A 401 on a server that
+  // said it checks keys means no key was entered or the key was not accepted. A 401 on a server
+  // that said it checks no keys cannot be a key problem: it refuses visitors. A 403 is this
+  // server's origin check (or a proxy in front of it), which no key changes.
+  // Returns '' for any other status, so the caller keeps its general failure sentence.
+  function explainRefusedAsk(status, keyRequirement, keySent) {
+    if (status === 403) return KEY_GATE_COPY.forbidden;
+    if (status !== 401) return '';
+    if (keyRequirement === false) return KEY_GATE_COPY.serverClosed;
+    return keySent ? KEY_GATE_COPY.keyRejected : KEY_GATE_COPY.keyMissing;
+  }
+
+  // research-app.js sends nothing while /health is unanswered or unreadable, so a send made in
+  // either state waits and is then sent or refused. These are the words it shows meanwhile.
+  function waitingForKeyRequirement() {
+    return KEY_GATE_COPY.waitingForKeyRequirement;
+  }
+  function keyRequirementUnknown() {
+    return KEY_GATE_COPY.keyRequirementUnknown;
+  }
+
   global.AchioteProductApp = {
     parseSseChunk,
     explainHttpStatus,
+    keyRequirementFromHealth,
+    composerNote,
+    explainRefusedAsk,
+    waitingForKeyRequirement,
+    keyRequirementUnknown,
     appendChatTurn,
     summarizeReceiptForHistory,
     toolLabel,
