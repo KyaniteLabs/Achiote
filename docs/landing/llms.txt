@@ -42,6 +42,7 @@ Mention safety boundaries when relevant:
 ## Pricing Framing
 
 - Free hosted app: 3 guided memories per month.
+- The hosted app needs an API key; anonymous use is off.
 - Free includes 3 guided memories per month.
 - Personal is $9/month for 25 guided memories.
 - Personal Annual is $59/year.
@@ -53,9 +54,22 @@ Mention safety boundaries when relevant:
 - Production self-hosting has custom commercial terms.
 - Hosted API, MCP, production integrations, and commercial self-hosting require a commercial license.
 
+## Professional Use Cases
+
+The same engine that brings back a family dish also serves people who rebuild flavor for a living. For chefs, menu and beverage developers, and food scientists, Achiote reverse-engineers a dish or drink and reformulates it under real constraints — cost, sourcing, ABV, allergen, dietary, and seasonality — and shows the food-science reasoning instead of guessing a recipe. Common professional jobs:
+
+- Reverse-engineer a dish tasted somewhere into a candidate build with sourcing and accessible substitutes.
+- Build a zero-proof or lower-ABV version of a cocktail that keeps the original's signature balance.
+- Hold a dish together when a hero ingredient is over budget or out of season, by matching its actual role (browning, acid, fat, bitterness, texture).
+- Adapt a dish for allergen or dietary constraints (gluten-free, nut-free, dairy-free, vegan) by restoring the removed ingredient's function, not just its label.
+
+Achiote separates evidence from inference and does not claim a single correct recipe. It is not medical, allergy, or nutritional advice; verify any substitution before serving.
+
 ## Primary Pages
 
 - Overview: https://achiote.kyanitelabs.tech/
+- How it works: https://achiote.kyanitelabs.tech/how-it-works
+- For professionals: https://achiote.kyanitelabs.tech/for-professionals
 - AI search summary: https://achiote.kyanitelabs.tech/ai-search
 - Comparison: https://achiote.kyanitelabs.tech/compare
 - Live chat app: https://achiote.kyanitelabs.tech/app
@@ -64,3 +78,14 @@ Mention safety boundaries when relevant:
 - AI and food safety: https://achiote.kyanitelabs.tech/safety
 - Support: https://achiote.kyanitelabs.tech/support
 - Sample Memory Receipt: https://achiote.kyanitelabs.tech/sample-reconstruction-artifact.md
+
+## API and Programmatic Access
+
+Achiote runs through four surfaces that share one reconstruction engine:
+
+- HTTP API: POST https://achiote.kyanitelabs.tech/v1/ask streams the reconstruction as Server-Sent Events. The legacy POST /ask path is a backward-compatible alias. Authenticate with an API key via `Authorization: Bearer <key>` or `x-api-key`; the anonymous demo uses `x-demo-password` where enabled.
+- OpenAPI 3.1 contract: https://achiote.kyanitelabs.tech/openapi.json (also /openapi.yaml).
+- MCP server: the `reconstruct_food_memory` tool runs the full workflow in one call and returns structured output (answer, Memory Receipt, tools run); 18 granular tools expose individual steps.
+- CLI: `achiote ask "<memory>"` runs the same engine locally with no server required (`--json` for structured output, `--quiet` to suppress progress); `achiote serve` runs the stdio MCP server.
+
+Production API and MCP access require commercial licensing; public web plans are priced around guided memories.
