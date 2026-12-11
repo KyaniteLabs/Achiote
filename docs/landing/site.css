@@ -200,7 +200,7 @@ h1, h2, h3, h4 {
   font-size: 0.86rem; font-weight: 400;
 }
 .nav-links a:not(.btn) {
-  position: relative; padding: 6px 0; color: var(--text-2);
+  position: relative; padding: 12px 0; color: var(--text-2);
   transition: color var(--dur) var(--ease);
 }
 .nav-links a:not(.btn)::after {
