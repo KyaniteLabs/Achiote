@@ -79,8 +79,10 @@ describe('P0 launch readiness guards', () => {
     const readme = fs.readFileSync('README.md', 'utf8');
     const envExample = fs.readFileSync('.env.example', 'utf8');
 
-    expect(readme).toContain('does not enforce authentication');
-    expect(readme).toContain('authEnabled: false');
+    expect(readme).toContain('requires an API key');
+    expect(readme).toContain('`GET /health` reports `authEnabled: true`');
+    expect(readme).not.toContain('does not enforce authentication');
+    expect(readme).not.toContain('anonymous access is open');
     expect(readme).not.toContain('Authentication is enabled by default');
     expect(readme).toContain('Achiote is published to npm.');
     expect(readme).toContain('npm install achiote');
