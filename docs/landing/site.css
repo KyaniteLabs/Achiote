@@ -200,7 +200,7 @@ h1, h2, h3, h4 {
   font-size: 0.86rem; font-weight: 400;
 }
 .nav-links a:not(.btn) {
-  position: relative; padding: 15px 0; color: var(--text-2); min-height: 44px; align-items: center; display: inline-flex;
+  position: relative; padding: 22px 12px; color: var(--text-2); min-height: 56px; align-items: center; display: inline-flex;
   transition: color var(--dur) var(--ease);
 }
 .nav-links a:not(.btn)::after {
@@ -236,7 +236,7 @@ h1, h2, h3, h4 {
 .btn:disabled, .btn[aria-disabled="true"] { background: #5a3326; color: #a9967f; cursor: not-allowed; transform: none; }
 
 .btn-link:not([hidden]) {
-  min-height: 44px; padding: 10px 8px; gap: 8px; background: transparent; color: var(--text-0);
+  min-height: 48px; padding: 14px 12px; gap: 8px; background: transparent; color: var(--text-0);
   border-radius: 0; border-bottom: 2px solid transparent; font-weight: 700; align-items: center; display: inline-flex;
 }
 .btn-link .arrow { color: var(--achiote-bright); }

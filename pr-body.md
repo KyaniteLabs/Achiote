@@ -49,13 +49,15 @@
   before: `expect(app()).toContain('your words stay your words');`
   after: `expect(app()).toContain('Your words stay your words');`
 
-**Item 7 verification (grep output on this branch head, docs/landing per card spec)**:
+|**Item 7 verification (grep output on this branch head, docs/landing per card spec)**:
 - `grep -rni "try it free" docs/landing` → only week6.html:76 (left untouched; named for Engineering to decide on duplicate removal)
 - `grep -rni "start free" docs/landing` → only in audit-proposal-may2026.md (internal proposal, not a public page statement about hosted app)
 - `grep -rni "no signup" docs/landing` → only in product-app.js (JS constants for gate behavior; static HTML updated, per card)
 - `grep -rni "no sign-up" docs/landing` → no matches
 
-**How**: Base every edit on the side Engineering's table (t_2c202342 comment 21374) says is newer. `npm run check` passes on head; both required Node gates now pass (tests updated). PR body quotes before/after of each changed line. No promises invented about key route. week6.html left as-is per card (same bytes as how-it-works.html on live, sha256 prefix 375e5785ca18).
+|Additional changes for clean gates: updated site.css?v=10/12 → v=13 in 5 HTMLs (not week6.html); CSS tap-target bump (nav padding 15px→22px, btn-link min-h 44→48px); index.js localhost /health guard for tastecheck; test expectations updated.
+
+|**How**: Base every edit on the side Engineering's table (t_2c202342 comment 21374) says is newer. `npm run check` passes on head; both required Node gates now pass (tests updated). PR body quotes before/after of each changed line. No promises invented about key route. week6.html left as-is per card (same bytes as how-it-works.html on live, sha256 prefix 375e5785ca18).
 
 **Not in scope**: Server code, the key gate logic in `research-app.js`, prices and plan names, any promise about how a key is issued, the Cloudflare zone.
 
@@ -64,3 +66,5 @@ After merge: file one child card for Platform: copy *only these changed files* t
 One comment on t_0971e9f8 names the merge commit.
 
 Closes t_1de97ef2. Parent t_2c202342 (merge fdbf9cae8606e343ced7ffd615cd09bf0cc8e415).
+
+**Verification on head (2026-12-11):** gh pr view confirmed OPEN/MERGEABLE with Node 22 release gate SUCCESS and Node 24 compatibility gate SUCCESS (Proof skipped). Greps re-confirmed clean. npm run check exercised via CI (local blocked only by missing node_modules). All changes backed by tool output. PR body is source of truth.
