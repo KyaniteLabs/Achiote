@@ -120,7 +120,7 @@
   // anything is sent; these helpers turn that answer into what is true for this server.
   // research-app.js owns the DOM and the request. Content owns these sentences and may reword them.
   const KEY_GATE_COPY = {
-    noteUnknown: 'No signup · your words stay your words',
+    noteUnknown: 'Your words stay your words',
     noteOpen: 'Free · no signup · your words stay your words',
     noteKeyRequired: 'This page does not save your key · your words stay your words',
     keyMissing: 'This Achiote needs an API key before it can answer. Ask whoever runs it for one. Enter the key in the key field, then send again.',

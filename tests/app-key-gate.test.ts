@@ -60,10 +60,11 @@ describe('key gate decisions (product-app.js, pure)', () => {
     expect(app.composerNote(true)).toMatch(/key/i);
     // Server checks no keys: exactly the sentence the page shipped before this card.
     expect(app.composerNote(false)).toBe(OPEN_NOTE);
-    // /health did not answer: the page may not claim "Free".
+    // /health did not answer: the page may not claim "Free" or "no signup" (t_1de97ef2).
     expect(app.composerNote(null)).not.toContain('Free');
+    expect(app.composerNote(null)).not.toMatch(/no sign ?up/i);
     for (const note of [app.composerNote(true), app.composerNote(false), app.composerNote(null)]) {
-      expect(note).toContain('your words stay your words');
+      expect(note.toLowerCase()).toContain('your words stay your words');
     }
   });
 
@@ -869,6 +870,9 @@ describe('/app markup: the gate ships hidden and the static page claims nothing 
     expect(html).not.toContain('The public demo should be open');
     // The static line is true on every server (updated per t_1de97ef2 to drop "No signup").
     expect(html).toContain('Your words stay your words');
+    expect(html).not.toContain('No signup');
+    // While /health is unanswered the script writes the sentence the page shipped as static text.
+    expect(html).toContain(`id="app-note">${loadProductApp().composerNote(null)}</p>`);
     // The old sentence comes back, word for word, only when the server says it checks no keys.
     expect(productAppSource()).toContain(`noteOpen: '${OPEN_NOTE}'`);
   });
@@ -879,7 +883,7 @@ describe('/app markup: the gate ships hidden and the static page claims nothing 
   });
 
   it('loads the changed scripts under new cache-busters', () => {
-    expect(appHtml()).toContain('product-app.js?v=3');
+    expect(appHtml()).toContain('product-app.js?v=4');
     expect(appHtml()).toContain('research-app.js?v=16');
   });
 });

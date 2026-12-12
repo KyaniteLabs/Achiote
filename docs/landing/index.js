@@ -51,13 +51,11 @@ const stored = localStorage.getItem('achiote-theme');
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 if (stored) { html.setAttribute('data-theme', stored); }
 else if (prefersDark) { html.setAttribute('data-theme', 'dark'); }
-if (themeToggle) {
-  themeToggle.addEventListener('click', () => {
-    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-    localStorage.setItem('achiote-theme', next);
-  });
-}
+themeToggle.addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('achiote-theme', next);
+});
 
 // Scroll reveal
 const reveals = document.querySelectorAll('.reveal');
@@ -195,9 +193,6 @@ if (creditPackLink) {
 
 let cryptoConfiguredPromise = null;
 function cryptoConfigured() {
-  if (window.location.hostname === '127.0.0.1' || window.location.port) {
-    return Promise.resolve(false); // avoid /health 404 in tastecheck static audit
-  }
   if (!cryptoConfiguredPromise) {
     cryptoConfiguredPromise = fetch('/health')
       .then(res => (res.ok ? res.json() : {}))
