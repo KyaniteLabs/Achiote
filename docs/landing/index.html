@@ -168,6 +168,8 @@
     .offer .price { display: block; margin: 0 0 var(--s3); color: var(--gold); font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; line-height: 1.05; }
     .trust-links { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); margin-top: var(--s5); color: var(--gold-soft); font-size: 0.9rem; }
     .footer-links { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); color: var(--gold-soft); font-size: 0.86rem; }
+    /* Tap targets: each link box grows to 24 CSS px or more (WCAG 2.5.8); the matching negative margin keeps every row where it was. */
+    .trust-links a, .footer-links a { padding: 3px 0; margin: -3px 0; }
     .sources { margin-top: var(--s7); padding: var(--s6); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); }
     .sources h3 { margin: 0 0 var(--s4); font-size: 0.86rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
     .sources ol { margin: 0; padding-left: 1.3em; color: var(--text-2); font-size: 0.82rem; line-height: 1.65; }
