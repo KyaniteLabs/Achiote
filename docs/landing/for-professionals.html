@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Achiote for professionals: reverse-engineer and reformulate food &amp; drink</title>
+  <meta name="description" content="The same engine that brings back a family dish, for people who rebuild flavor at work. Achiote reverse-engineers a dish or drink and reformulates it under real constraints — cost, sourcing, ABV, allergen, dietary — with the food science shown. For chefs, menu and beverage developers, and food scientists." />
+  <link rel="canonical" href="https://achiote.kyanitelabs.tech/for-professionals" />
+  <meta property="og:title" content="Achiote for professionals" />
+  <meta property="og:description" content="Reverse-engineer a dish or drink and reformulate it under constraints — cost, sourcing, ABV, allergen, dietary — with cited food science. The same engine that brings back a family dish." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://achiote.kyanitelabs.tech/for-professionals" />
+  <meta property="og:image" content="https://achiote.kyanitelabs.tech/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Achiote for professionals" />
+  <meta name="twitter:description" content="Reverse-engineer a dish or drink and reformulate it under constraints — cost, sourcing, ABV, allergen, dietary — with cited food science. The same engine that brings back a family dish." />
+  <meta name="twitter:image" content="https://achiote.kyanitelabs.tech/og-image.jpg" />
+  <link rel="icon" href="proof/favicon.svg" />
+  <link rel="preload" href="proof/fonts/junction-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="proof/images/bg-texture.jpg?v=2" as="image">
+  <link rel="stylesheet" href="site.css?v=10" />
+  <style>
+    .mx-hero { padding: clamp(48px, 7vw, 92px) 0 var(--s7); background: radial-gradient(72% 95% at 86% 28%, rgba(179, 55, 27, 0.13), transparent 78%); color: var(--text-0); }
+    .mx-hero .eyebrow { color: rgba(253, 243, 225, 0.78); }
+    .mx-hero h1 { color: var(--text-0); font-size: clamp(3rem, 8vw, 6rem); font-weight: 700; line-height: 0.92; letter-spacing: -0.02em; margin: var(--s4) 0 0; max-width: 15ch; }
+    .mx-hero h1 em { font-style: italic; color: var(--gold); font-weight: 700; }
+    .mx-hero .lead { color: rgba(253, 243, 225, 0.9); max-width: 640px; margin: var(--s6) 0 0; }
+    .mx-cta-row { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s6); }
+
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4); margin-top: var(--s7); counter-reset: st; }
+    .step { padding-top: var(--s5); border-top: 2px solid var(--line-strong); }
+    .step::before { counter-increment: st; content: counter(st, decimal-leading-zero); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.8rem; font-weight: 700; color: var(--gold); letter-spacing: 0.1em; }
+    .step h3 { margin: var(--s2) 0 6px; font-size: 1.05rem; font-weight: 700; }
+    .step p { margin: 0; color: var(--text-2); font-size: 0.85rem; line-height: 1.4; }
+
+    .flow-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s4); margin-top: var(--s6); }
+    .flow-card { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: var(--s5); background: var(--bg-1, #fffdf9); }
+    .flow-tag { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--achiote-deep); }
+    .flow-card h3 { margin: var(--s2) 0 var(--s3); font-size: 1.2rem; font-weight: 700; line-height: 1.15; }
+    .flow-said { font-style: italic; color: var(--text-1); font-size: 0.95rem; line-height: 1.45; padding-left: var(--s3); border-left: 3px solid var(--gold); margin: 0 0 var(--s4); }
+    .flow-card .out { font-size: 0.9rem; color: var(--text-2); line-height: 1.5; margin: 0; }
+    .flow-card .out strong { color: var(--achiote-deep); font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; display: block; margin: var(--s3) 0 2px; }
+
+    .who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); margin-top: var(--s6); }
+    .who-card { border-top: 3px solid var(--achiote); border-radius: var(--r-xs); padding: var(--s5); background: var(--bg-1, #fffdf9); box-shadow: 0 18px 40px rgba(36,23,12,0.08); }
+    .who-card h3 { margin: 0 0 var(--s2); font-size: 1.15rem; font-weight: 700; }
+    .who-card p { margin: 0; color: var(--text-2); font-size: 0.92rem; line-height: 1.5; }
+
+    .reach { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); margin-top: var(--s6); }
+    .reach div { border: 1px solid var(--line-strong); border-radius: var(--r-xs); padding: var(--s4); }
+    .reach strong { display: block; font-size: 0.95rem; color: var(--achiote-deep); margin-bottom: 4px; }
+    .reach p { margin: 0; font-size: 0.85rem; color: var(--text-2); line-height: 1.45; }
+    .reach code { font-family: var(--font-mono); font-size: 0.78rem; }
+
+    .halo { margin-top: var(--s8); padding: var(--s6); border-radius: var(--r-md); background: var(--bg-0); border: 1px solid var(--line-strong); }
+    .halo p { margin: 0; font-size: 1.05rem; line-height: 1.6; color: var(--text-1); max-width: 70ch; }
+    .halo a { font-weight: 700; }
+
+    @media (max-width: 900px) {
+      .steps { grid-template-columns: 1fr 1fr; }
+      .flow-grid { grid-template-columns: 1fr; }
+      .who-grid { grid-template-columns: 1fr; }
+      .reach { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Achiote for professionals",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Any",
+    "url": "https://achiote.kyanitelabs.tech/for-professionals",
+    "license": "https://github.com/KyaniteLabs/Achiote/blob/master/LICENSE",
+    "description": "Reverse-engineer a dish or drink and reformulate it under real constraints — cost, sourcing, ABV, allergen, dietary, seasonality — with the food science shown. For chefs, menu and beverage developers, and food scientists.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Kyanite Labs",
+      "url": "https://achiote.kyanitelabs.tech/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What does Achiote do for food and drink professionals?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Achiote takes a dish or a drink — one you tasted, one you're developing, or one you need to change — and reformulates it under real constraints: cost, sourcing, ABV, allergen, dietary, and what's in season. It reasons over the food science and shows its work instead of guessing a recipe."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Who is Achiote for professionals built for?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Chefs and menu developers, beverage and cocktail developers, and menu and reformulation consultants. The same engine that helps someone bring back a grandmother's dish, pointed at the pass and the bar."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can Achiote build a zero-proof or lower-ABV version of a cocktail?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Achiote identifies the drink's signature — for a Negroni, bitter against botanical gin and sweet vermouth, carried by ethanol's heat and dilution — then proposes a bittering agent, a zero-proof botanical base, and verjus or salt to restore the grip the tongue expects. It suggests building the bitter-to-sweet ratio first."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Achiote handle a substitution when an ingredient is over budget or out of season?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It identifies the ingredient's actual role — the browning, acid, fat, bitterness, or texture it contributes — then ranks substitutes by flavor-and-function overlap and cost, flagging where a swap shifts seasoning or texture and how to correct it."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can professionals integrate Achiote into their own tools?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Achiote runs as one engine across four surfaces: the web app, an HTTP API (POST /v1/ask with an API key), an MCP server (reconstruct_food_memory), and a CLI (achiote ask). Production API and MCP access require commercial licensing."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Achiote allergy, medical, or nutritional advice?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Achiote reasons from food-and-drink science and separates evidence from inference; it does not claim a single correct recipe. It is not medical, allergy, or nutritional advice — verify any substitution, especially allergen claims, independently before serving."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/"><span class="dot" aria-hidden="true"></span>Achiote</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="for-professionals.html" aria-current="page">For professionals</a>
+        <a class="btn btn-primary" href="/app">Open the app <span class="arrow" aria-hidden="true">&rarr;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="mx-hero">
+      <div class="container">
+        <p class="eyebrow">For professionals</p>
+        <h1>Reverse-engineer the flavor. <em>Then</em> rebuild it.</h1>
+        <p class="lead">The same engine that helps someone bring back a grandmother's dish, for the people who rebuild flavor for a living. Achiote takes a dish or a drink — one you tasted, one you're developing, or one you need to change — and reformulates it under real constraints: cost, sourcing, ABV, allergen, dietary, what's in season. It reasons over the food science and shows its work, instead of guessing a recipe.</p>
+        <div class="mx-cta-row">
+          <a class="btn btn-primary" href="/app">Open the app <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          <a class="btn btn-ghost" href="#flows">See example flows</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container panel">
+        <p class="kicker">The workflow</p>
+        <h2 class="section-title">From a problem to a spec</h2>
+        <p class="section-copy">Same engine as the rest of Achiote, pointed at the pass and the bar. It investigates before it answers, and keeps the evidence honest.</p>
+        <div class="steps">
+          <div class="step"><h3>Describe</h3><p>The dish or drink, the target, or the constraint you're working against.</p></div>
+          <div class="step"><h3>Reason</h3><p>Food science: browning, fermentation, acid, fat, bitterness, dilution, aroma.</p></div>
+          <div class="step"><h3>Reformulate</h3><p>Substitutions solved against cost, sourcing, ABV, allergen, or season.</p></div>
+          <div class="step"><h3>Spec</h3><p>A build you can run or pour, with the unknowns kept visible.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0" id="flows">
+      <div class="container">
+        <p class="kicker">Four jobs it does today</p>
+        <h2 class="section-title">From a problem at the pass or the bar to a spec</h2>
+        <div class="flow-grid">
+          <article class="flow-card">
+            <span class="flow-tag">Reverse-engineer · dish</span>
+            <h3>The dish you tasted somewhere</h3>
+            <p class="flow-said">"I had a dark, complex mole on a trip — deep, a little sweet, smoky, layered. I want a version for my menu."</p>
+            <p class="out">
+              <strong>Mechanism</strong>Separates what you said (dark, sweet, smoky, layered) from what's inferred — a chile base, a toasting step, a fat-and-acid balance that carries the depth.
+              <strong>Reformulate</strong>Proposes a candidate build with sourcing for the harder ingredients and accessible substitutes where exact ones are regional.
+              <strong>First test</strong>Confirm the toasted-chile aroma before scaling the full sauce.
+            </p>
+          </article>
+          <article class="flow-card">
+            <span class="flow-tag">Zero-proof · drink</span>
+            <h3>A Negroni that still bites — without the alcohol</h3>
+            <p class="flow-said">"Make a zero-proof Negroni that actually tastes like a Negroni, not sweet juice."</p>
+            <p class="out">
+              <strong>Mechanism</strong>The signature is bitter (Campari's quinine-class bitterness) against botanical gin and sweet vermouth, carried by ethanol's heat and dilution.
+              <strong>Reformulate</strong>A bittering agent for Campari's backbone, a zero-proof botanical base for the gin lift, and verjus or salt to restore the grip the tongue expects.
+              <strong>First test</strong>Build the bitter-to-sweet ratio first — that balance is the whole drink.
+            </p>
+          </article>
+          <article class="flow-card">
+            <span class="flow-tag">Cost / availability · either</span>
+            <h3>The ingredient that tripled in price</h3>
+            <p class="flow-said">"My hero dish or build leans on an ingredient that's over budget or out of season. What holds it together?"</p>
+            <p class="out">
+              <strong>Mechanism</strong>Identifies the ingredient's actual role — the browning, the acid, the fat, the bitterness, or the texture it contributes.
+              <strong>Reformulate</strong>Ranks substitutes by flavor-and-function overlap and cost, flagging where a swap shifts seasoning or texture and how to correct it.
+              <strong>First test</strong>Match the dominant role first; adjust to hold the original impression.
+            </p>
+          </article>
+          <article class="flow-card">
+            <span class="flow-tag">Allergen / dietary · dish</span>
+            <h3>Gluten-free, nut-free, or vegan — without losing the dish</h3>
+            <p class="flow-said">"I need a version of this dish without dairy and without gluten that still tastes like the original."</p>
+            <p class="out">
+              <strong>Mechanism</strong>Pinpoints what the removed ingredient was doing — emulsification, body, browning, or binding — so the swap restores the function, not just the label.
+              <strong>Reformulate</strong>Proposes constraint-respecting substitutes and flags what changes, so you adjust deliberately.
+              <strong>First test</strong>Taste the restored function before plating. <em>Verify every allergen claim independently — this is not allergy or medical advice.</em>
+            </p>
+          </article>
+        </div>
+        <p class="section-copy" style="margin-top:var(--s5); font-size:0.85rem; color:var(--text-2)">Illustrative flows. Achiote reasons from food-and-drink science and separates evidence from inference; it does not claim a single "correct" recipe. Not medical, allergy, or nutritional advice — verify any substitution before serving.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container panel">
+        <p class="kicker">Who it's for</p>
+        <h2 class="section-title">Built for the people developing food &amp; drink</h2>
+        <div class="who-grid">
+          <div class="who-card">
+            <h3>Chefs &amp; menu developers</h3>
+            <p>Develop and adapt dishes faster. Reverse-engineer an inspiration, solve substitutions against your cost and supply reality, keep a spec with the reasoning attached.</p>
+          </div>
+          <div class="who-card">
+            <h3>Beverage &amp; cocktail developers</h3>
+            <p>Build and rebuild drinks — zero-proof, lower-ABV, cost- or supply-constrained — with the flavor science behind each call, integrable via the API.</p>
+          </div>
+          <div class="who-card">
+            <h3>Menu &amp; reformulation consultants</h3>
+            <p>Produce more specs in less time across clients. Constraint-aware reformulation — cost-down, seasonal, allergen-safe — handed over as a build sheet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <p class="kicker">Reach it where you work</p>
+        <h2 class="section-title">One engine, four ways in</h2>
+        <div class="reach">
+          <div><strong>Web app</strong><p>Try any flow in the app. The hosted app needs an API key. <a href="/app">Open the app &rarr;</a></p></div>
+          <div><strong>API</strong><p>Integrate reconstruction into your own tool. <code>POST /v1/ask</code> with an API key. <a href="/llms.txt">Contract &rarr;</a></p></div>
+          <div><strong>MCP / CLI</strong><p>Drive it from an AI agent or the terminal: <code>reconstruct_food_memory</code> or <code>achiote ask</code>.</p></div>
+        </div>
+
+        <div class="halo">
+          <p>It's the same Achiote. The engine a chef trusts to rebuild a dish under constraints is the one that brings back a family recipe nobody wrote down. <a href="/">Cooking from a memory, not a menu? Start here &rarr;</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span class="footer-brand">Achiote</span>
+      <p>Achiote is a research-first food-and-drink reconstruction tool by Simón González De Cruz. The same engine runs from the web app, API, MCP server, and CLI.</p>
+    </div>
+  </footer>
+  <script src="analytics.js?v=1" defer></script>
+  <script src="site-telemetry.js?v=2" defer></script>
+  <script src="reveal.js" defer></script>
+</body>
+</html>

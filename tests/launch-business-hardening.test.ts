@@ -72,7 +72,7 @@ describe('launch business hardening', () => {
     expect(appJs()).toContain('isQualitySignalsConsentEnabled');
     expect(appJs()).toContain('consent: { analytics: true }');
     expect(appJs()).toContain('qualitySignals: isQualitySignalsConsentEnabled()');
-    expect(app()).toContain('your words stay your words');
+    expect(app()).toContain('Your words stay your words');
     expect(app()).toContain('site-telemetry.js');
     expect(appJs()).toContain('consent: { analytics: true }');
     expect(landing()).toContain('/privacy#data-memory-controls');
