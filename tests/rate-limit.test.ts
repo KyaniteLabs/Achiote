@@ -64,12 +64,14 @@ describe('rate limiter', () => {
   });
 
   describe('web limits', () => {
-    it('free tier allows 100 guided memories', () => {
+    it('free tier allows 3 guided memories a month, then refuses the 4th', () => {
+      // The pricing page sells Free as "3 guided memories per month" (card t_9ed17f0a).
+      // The paid tiers in the test below are unchanged by that.
       const limiter = createRateLimiter();
-      for (let i = 0; i < 100; i++) {
-        expect(limiter.checkWebLimit('free', 'session-1').allowed).toBe(true);
+      for (let i = 0; i < 3; i++) {
+        expect(limiter.checkWebLimit('free', 'session-1')).toMatchObject({ allowed: true, limit: 3, remaining: 2 - i });
       }
-      expect(limiter.checkWebLimit('free', 'session-1').allowed).toBe(false);
+      expect(limiter.checkWebLimit('free', 'session-1')).toMatchObject({ allowed: false, limit: 3, remaining: 0 });
     });
 
     it('can override web reconstruction limits for anonymous preview demos', () => {
@@ -234,12 +236,13 @@ describe('rate limiter with SQLite persistence', () => {
     const limiterB = createRateLimiter(dbPath);
 
     try {
-      for (let i = 0; i < 50; i++) {
-        expect(limiterA.checkWebLimit('free', 'shared-web').allowed).toBe(true);
-        expect(limiterB.checkWebLimit('free', 'shared-web').allowed).toBe(true);
-      }
-      expect(limiterA.checkWebLimit('free', 'shared-web')).toMatchObject({ allowed: false, remaining: 0 });
+      // The free allowance is 3 a month, and both instances count through the one database:
+      // each sees the calls the other let through.
+      expect(limiterA.checkWebLimit('free', 'shared-web')).toMatchObject({ allowed: true, remaining: 2 });
+      expect(limiterB.checkWebLimit('free', 'shared-web')).toMatchObject({ allowed: true, remaining: 1 });
+      expect(limiterA.checkWebLimit('free', 'shared-web')).toMatchObject({ allowed: true, remaining: 0 });
       expect(limiterB.checkWebLimit('free', 'shared-web')).toMatchObject({ allowed: false, remaining: 0 });
+      expect(limiterA.checkWebLimit('free', 'shared-web')).toMatchObject({ allowed: false, remaining: 0 });
     } finally {
       limiterA.close();
       limiterB.close();

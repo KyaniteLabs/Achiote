@@ -69,6 +69,22 @@ describe('billing-db', () => {
     expect(billingDb.getCustomerIdByKeyId('nonexistent')).toBeNull();
   });
 
+  it('deletes a key so it no longer authenticates, and says when no key has that id', () => {
+    const { key, keyId } = billingDb.generateAndStoreApiKey('free', 'Handed out by hand');
+    const other = billingDb.generateAndStoreApiKey('free', 'Another');
+
+    const deleted = billingDb.deleteApiKey(keyId);
+
+    expect(deleted).toMatchObject({ keyId, tier: 'free', name: 'Handed out by hand', stripeCustomerId: null });
+    expect(billingDb.authenticateApiKey(key)).toBeNull();
+    expect(billingDb.getApiKeyById(keyId)).toBeNull();
+    // Only that key: another one keeps working.
+    expect(billingDb.authenticateApiKey(other.key)).toMatchObject({ keyId: other.keyId });
+    // Unknown, and a second call for the same id: nothing to delete.
+    expect(billingDb.deleteApiKey('ak_0123456789abcdef')).toBeNull();
+    expect(billingDb.deleteApiKey(keyId)).toBeNull();
+  });
+
   it('manages subscriptions', () => {
     billingDb.upsertSubscription({
       stripeSubscriptionId: 'sub_123',

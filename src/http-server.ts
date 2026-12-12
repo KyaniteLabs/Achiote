@@ -22,7 +22,7 @@ import {
   extractApiKey, extractBearer, extractDemoPassword, isSameHostOrigin, logSecurityEvent, parseDataConsent,
   readBody, sendJson, sendMethodNotAllowed, sendRateLimitHeaders,
 } from './http/respond.js';
-import { createStaticHandlers } from './http/static.js';
+import { createStaticHandlers, hostedKeyRequestWarning } from './http/static.js';
 import { createTelemetryHandlers } from './http/telemetry.js';
 import { createAskHandlers } from './http/ask.js';
 import { handleMcpRoute } from './http/mcp-route.js';
@@ -48,6 +48,9 @@ const ALLOWED_ORIGINS = (process.env.ACHIOTE_ALLOWED_ORIGINS || 'http://localhos
   .filter(Boolean);
 const TELEMETRY_LIMIT_PER_MINUTE = parseInt(process.env.ACHIOTE_TELEMETRY_LIMIT_PER_MINUTE || '120', 10);
 const DOCS_DIR = resolve(__dirname, '..', 'docs');
+// The hosted site (ACHIOTE_HOSTED_SITE=true) is the one deployment that hands out free keys by
+// mail, so its /app is the only page that says how to ask. Off everywhere else, self-hosted too.
+const HOSTED_SITE = process.env.ACHIOTE_HOSTED_SITE === 'true';
 
 // Single deps-construction path shared by every ask surface (HTTP, MCP tool, CLI). The HTTP server keeps
 // references to cache/toolContext/providerRuntime/qualitySignalReport for /health, billing, and the MCP
@@ -102,7 +105,18 @@ function authenticateRequest(req: IncomingMessage): AuthedRequest {
 // ── Route handlers ──────────────────────────────────────────────────────────
 // Each handler module under src/http/ receives exactly the bindings it needs; route order below is
 // unchanged from the pre-split server.
-const { serveStatic, serveOpenApiSpec } = createStaticHandlers({ staticDir: STATIC_DIR, docsDir: DOCS_DIR });
+const staticDirs = { staticDir: STATIC_DIR, docsDir: DOCS_DIR, hostedSite: HOSTED_SITE };
+const { serveStatic, serveOpenApiSpec } = createStaticHandlers(staticDirs);
+// Landing files are sometimes edited on the server before they reach master. A hosted /app that
+// lost its marker would leave visitors no way to ask for a key, so the server says so at start.
+if (HOSTED_SITE) {
+  void readFile(resolve(STATIC_DIR, 'app.html'), 'utf8')
+    .then((html) => {
+      const warning = hostedKeyRequestWarning(html, true);
+      if (warning) serverLogger.warn(warning);
+    })
+    .catch(() => undefined);
+}
 const { telemetryClientKey, forwardTelemetryToPostHog, hasEventsAdminAccess } = createTelemetryHandlers({
   trustProxy: TRUST_PROXY,
   trustedProxyIps: TRUSTED_PROXY_IPS,

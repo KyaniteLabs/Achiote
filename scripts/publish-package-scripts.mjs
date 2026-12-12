@@ -26,6 +26,8 @@ export const PUBLISHED_SCRIPTS = {
   start: 'node dist/index.js',
   diagnose: 'node scripts/diagnose.mjs',
   keygen: 'node scripts/generate-api-key.mjs',
+  'key:issue': 'node dist/cli-key.js issue',
+  'key:revoke': 'node dist/cli-key.js revoke',
   lint: 'node scripts/static-checks.mjs',
   'reference:coverage': 'node scripts/reference-coverage-audit.mjs --fail',
   'reference:seeds': 'node scripts/reference-seed-operator.mjs',

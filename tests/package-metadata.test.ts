@@ -98,7 +98,7 @@ describe('package distribution metadata', () => {
     ]);
   });
 
-  it('has reproducible quality and packaging scripts', () => {
+  it('has reproducible quality and packaging scripts', async () => {
     expect(pkg.scripts.typecheck).toBe('tsc --noEmit');
     expect(pkg.scripts.check).toBe('npm run typecheck && npm run lint && npm run lint:eslint && npm run lint:baseline && npm run coverage:guard && npm run reference:coverage && npm run build && npm test');
     expect(pkg.scripts['check:compat']).toBe('npm run typecheck && npm run build && npm test');
@@ -109,6 +109,16 @@ describe('package distribution metadata', () => {
     expect(pkg.scripts['coverage:guard']).toBe('node scripts/coverage-threshold.mjs');
     expect(pkg.scripts['reference:coverage']).toBe('node scripts/reference-coverage-audit.mjs --fail');
     expect(pkg.scripts.keygen).toBe('node scripts/generate-api-key.mjs');
+    // Free keys of the billing database: issued and revoked while the server runs (card t_9ed17f0a).
+    expect(pkg.scripts['key:issue']).toBe('node dist/cli-key.js issue');
+    expect(pkg.scripts['key:revoke']).toBe('node dist/cli-key.js revoke');
+    // An installed tarball keeps both commands, and the file they run is part of the shipped surface.
+    // (The script that rewrites the manifest for packing is a program, not a module: it is read as text.)
+    const publishedScripts = fs.readFileSync('scripts/publish-package-scripts.mjs', 'utf8');
+    expect(publishedScripts).toContain("'key:issue': 'node dist/cli-key.js issue',");
+    expect(publishedScripts).toContain("'key:revoke': 'node dist/cli-key.js revoke',");
+    const { PACKAGE_SURFACE } = await import('../scripts/lib/package-surface.mjs');
+    expect(PACKAGE_SURFACE.runtimeEntrypoints).toContain('dist/cli-key.js');
     expect(pkg.scripts['docker:smoke']).toBe('node scripts/docker-smoke.mjs');
     expect(pkg.scripts['live:ask']).toBe('node scripts/live-ask-smoke.mjs');
     expect(pkg.scripts['preview:smoke']).toBe('node scripts/preview-ask-smoke.mjs');

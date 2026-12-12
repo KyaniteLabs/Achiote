@@ -16,3 +16,6 @@ The live landing page + app are served from THIS directory
 - Mobile nav links stay visible (no `display:none` on `.nav-links` at max-width:900px), so Meaning is reachable.
 - Mobile body background is `background-attachment: scroll` (fixed looks blurry on phones).
 - The hosted demo asks for a key: anonymous Ask is off (`/ask` answers 401 without a key; `GET /health` reports `authEnabled: true`).
+- app.html keeps `<!--key-request-->` as its last line inside the key gate. With `ACHIOTE_HOSTED_SITE=true` the server
+  replaces it with the sentence on how to ask for a free key. Without the marker the hosted /app says
+  nothing, and the server logs a warning when it starts.

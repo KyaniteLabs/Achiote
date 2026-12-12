@@ -197,6 +197,13 @@
     #key-gate[hidden] { display: none; }
     .key-gate { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
     .key-gate-label { flex: 0 1 auto; margin: 0; font-size: 0.88rem; font-weight: 700; line-height: 1.4; }
+    /* How to ask for a free key (2026-12-12). The sentence is not in this file: the hosted server
+       puts it where the marker under the field sits, so a self-hosted install never receives it.
+       It is one more full row of the gate, under the field. The link keeps the row's own text colour,
+       and its focus ring is the Achiote red the other fields use on this cream bar. */
+    .key-request { flex: 1 0 100%; margin: 0; font-size: 0.82rem; line-height: 1.4; }
+    .key-request a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    .key-request a:focus-visible { outline-color: var(--achiote); outline-offset: 2px; }
     /* The border is the only edge of the field on the cream bar, so it is a solid 4.5:1 tone. */
     #api-key {
       flex: 1 1 200px; min-width: 0; box-sizing: border-box;
@@ -306,6 +313,7 @@
           <div class="key-gate" id="key-gate" hidden>
             <label class="key-gate-label" for="api-key">This Achiote needs an API key to answer.</label>
             <input id="api-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your API key" />
+            <!--key-request-->
           </div>
           <button class="icon-btn" id="mic-btn" type="button" hidden aria-label="Speak your memory (transcribes to text)" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><line x1="12" y1="18" x2="12" y2="22"></line></svg>

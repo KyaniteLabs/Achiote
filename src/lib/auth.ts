@@ -42,7 +42,7 @@ export type AuthOutcome = AuthResult | AuthFailure;
 const VALID_TIERS = new Set<string>(['free', 'personal', 'pro', 'family', 'business', 'enterprise']);
 
 const TIER_LIMITS: Record<Tier, { mcpCallsPerMonth: number; webReconstructions: number }> = {
-  free: { mcpCallsPerMonth: 0, webReconstructions: 100 },
+  free: { mcpCallsPerMonth: 0, webReconstructions: 3 },
   personal: { mcpCallsPerMonth: 0, webReconstructions: 25 },
   pro: { mcpCallsPerMonth: 250, webReconstructions: 100 },
   family: { mcpCallsPerMonth: 250, webReconstructions: 300 },
