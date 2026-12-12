@@ -435,6 +435,19 @@ export class BillingDb {
     this.db.prepare('UPDATE billing_api_keys SET tier = ? WHERE key_id = ?').run(tier, keyId);
   }
 
+  /**
+   * Delete one API key row. From then on `authenticateApiKey` finds no row for that key, so the
+   * key answers 401 on the server's next request with no restart: the server reads the table per
+   * request. Returns the key as it was, or null when no key has that id. The caller decides which
+   * keys may be deleted (see cli-key.ts: not a key that belongs to a billing customer).
+   */
+  deleteApiKey(keyId: string): BillingApiKey | null {
+    const existing = this.getApiKeyById(keyId);
+    if (!existing) return null;
+    this.db.prepare('DELETE FROM billing_api_keys WHERE key_id = ?').run(keyId);
+    return existing;
+  }
+
   getCustomerIdByKeyId(keyId: string): string | null {
     const row = this.db.prepare('SELECT stripe_customer_id FROM billing_api_keys WHERE key_id = ?').get(keyId) as
       | { stripe_customer_id: string | null }

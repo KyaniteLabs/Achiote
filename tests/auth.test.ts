@@ -121,7 +121,7 @@ describe('auth module', () => {
 
 describe('getTierLimits', () => {
   it('keeps public tiers priced around guided memories, not hosted MCP calls', () => {
-    expect(getTierLimits('free')).toMatchObject({ mcpCallsPerMonth: 0, webReconstructions: 100 });
+    expect(getTierLimits('free')).toMatchObject({ mcpCallsPerMonth: 0, webReconstructions: 3 });
     expect(getTierLimits('personal')).toMatchObject({ mcpCallsPerMonth: 0, webReconstructions: 25 });
     expect(getTierLimits('pro')).toMatchObject({ mcpCallsPerMonth: 250, webReconstructions: 100 });
     expect(getTierLimits('family')).toMatchObject({ mcpCallsPerMonth: 250, webReconstructions: 300 });

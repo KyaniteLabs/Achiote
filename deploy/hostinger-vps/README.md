@@ -2,6 +2,27 @@
 
 Deploy Achiote to the same Hostinger VPS (`187.124.238.235`) that runs Declutter and DialectOS.
 
+## Free keys
+
+Free keys live in the billing database, which the server reads on every request, so they are issued
+and revoked while it runs. Run both inside the container, where they get the server's own environment
+(the container name is the one in your compose file):
+
+```bash
+docker exec achiote npm run --silent key:issue -- --label "who asked"   # prints the raw key once
+docker exec achiote npm run --silent key:revoke -- --key ak_0123456789abcdef   # that key answers 401 next
+```
+
+A free key allows 3 guided memories a calendar month and no MCP calls. `key:issue` refuses to run
+where no billing database exists, because the server only reads one when billing is configured.
+`key:revoke` refuses a key that belongs to a billing customer. Neither prints a raw key into a log.
+
+With `ACHIOTE_HOSTED_SITE=true` in the env file, `/app` says under its key field how to ask for a
+free key; without it the page never carries that sentence. Keys, customers and credits are all in the
+billing database: its default path is the container user's `~/.cache`, which a recreated container
+does not keep, so set `ACHIOTE_BILLING_DB` to a file under `/app/data` (the data volume), as
+`docs/LAUNCH_RUNBOOK.md` requires.
+
 ## Quick Start
 
 1. Copy `env.example` to `env.hostinger` and fill in your values:

@@ -173,7 +173,7 @@ describe('P2 product trust improvements', () => {
     const auth = fs.readFileSync('src/lib/auth.ts', 'utf8');
     const server = fs.readFileSync('src/http-server.ts', 'utf8');
 
-    expect(auth).toContain('free: { mcpCallsPerMonth: 0, webReconstructions: 100 }');
+    expect(auth).toContain('free: { mcpCallsPerMonth: 0, webReconstructions: 3 }');
     expect(envExample).toContain('ACHIOTE_ANON_WEB_RECONSTRUCTIONS');
     expect(server).toContain('ACHIOTE_ANON_WEB_RECONSTRUCTIONS');
   });

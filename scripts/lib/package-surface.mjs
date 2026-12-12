@@ -3,6 +3,7 @@ export const PACKAGE_SURFACE = {
     'bin/achiote.mjs',
     'dist/index.js',
     'dist/http-server.js',
+    'dist/cli-key.js',
   ],
   productAppAssets: [
     'docs/landing/app.html',

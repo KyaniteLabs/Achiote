@@ -23,6 +23,8 @@
     "prepack": "npm run build && node scripts/publish-package-scripts.mjs apply",
     "postpack": "node scripts/publish-package-scripts.mjs restore",
     "keygen": "node scripts/generate-api-key.mjs",
+    "key:issue": "node dist/cli-key.js issue",
+    "key:revoke": "node dist/cli-key.js revoke",
     "docker:smoke": "node scripts/docker-smoke.mjs",
     "lint": "node scripts/static-checks.mjs",
     "lint:eslint": "eslint .",

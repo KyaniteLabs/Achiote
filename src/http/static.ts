@@ -39,6 +39,43 @@ const VERSIONED_EXTS = new Set(['.css', '.js']);
 // occasionally; short browser TTL + long shared TTL keeps them edge-cached but quick to refresh.
 const SHORT_TTL_EXTS = new Set(['.html', '.txt', '.xml', '.json', '.webmanifest', '.md']);
 
+/**
+ * How a visitor without a key asks for a free one, on the hosted site only (Product, card t_9ed17f0a).
+ * The sentence is not in docs/landing/app.html, which the npm package ships to self-hosted installs:
+ * the file carries a marker inside the key gate, and a server started with ACHIOTE_HOSTED_SITE=true
+ * replaces the marker when it serves /app. Any other install serves the file as it is.
+ */
+export const HOSTED_KEY_REQUEST_TEXT =
+  'No key yet? Email support@kyanitelabs.tech and ask for a free key (3 guided memories a month). ' +
+  'We answer within 2 working days.';
+const HOSTED_KEY_REQUEST_EMAIL = 'support@kyanitelabs.tech';
+export const HOSTED_KEY_REQUEST_MARKER = '<!--key-request-->';
+
+/** The sentence as one line under the key field. The address is a mailto link, as on every other page. */
+export function hostedKeyRequestHtml(): string {
+  const at = HOSTED_KEY_REQUEST_TEXT.indexOf(HOSTED_KEY_REQUEST_EMAIL);
+  const before = HOSTED_KEY_REQUEST_TEXT.slice(0, at);
+  const after = HOSTED_KEY_REQUEST_TEXT.slice(at + HOSTED_KEY_REQUEST_EMAIL.length);
+  return `<p class="key-request" id="key-request">${before}` +
+    `<a href="mailto:${HOSTED_KEY_REQUEST_EMAIL}">${HOSTED_KEY_REQUEST_EMAIL}</a>${after}</p>`;
+}
+
+/** The /app page as this server sends it. Without the hosted flag the bytes are the file's own. */
+export function renderAppPage(html: string, hostedSite: boolean): string {
+  if (!hostedSite) return html;
+  return html.replace(HOSTED_KEY_REQUEST_MARKER, () => hostedKeyRequestHtml());
+}
+
+/**
+ * What a hosted server prints at start when its app.html has lost the marker (the file is sometimes
+ * edited on the server before it reaches master). Null when the page will carry the sentence.
+ */
+export function hostedKeyRequestWarning(html: string, hostedSite: boolean): string | null {
+  if (!hostedSite || html.includes(HOSTED_KEY_REQUEST_MARKER)) return null;
+  return 'ACHIOTE_HOSTED_SITE is on but docs/landing/app.html has no key-request marker: ' +
+    '/app will not say how to ask for a free key.';
+}
+
 function cacheControlForExt(ext: string): string | undefined {
   if (IMMUTABLE_EXTS.has(ext)) return CACHE_IMMUTABLE;
   if (VERSIONED_EXTS.has(ext)) return CACHE_VERSIONED;
@@ -46,11 +83,11 @@ function cacheControlForExt(ext: string): string | undefined {
   return undefined;
 }
 
-export function createStaticHandlers(dirs: { staticDir: string; docsDir: string }): {
+export function createStaticHandlers(dirs: { staticDir: string; docsDir: string; hostedSite?: boolean }): {
   serveStatic(req: IncomingMessage, res: ServerResponse): Promise<boolean>;
   serveOpenApiSpec(req: IncomingMessage, res: ServerResponse, format: 'json' | 'yaml'): Promise<void>;
 } {
-  const { staticDir, docsDir } = dirs;
+  const { staticDir, docsDir, hostedSite = false } = dirs;
   async function serveStatic(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const rawPath = req.url?.split('?')[0] ?? '/';
     const raw = rawPath === '/' ? '/' : rawPath.replace(/\/$/, '');
@@ -94,7 +131,10 @@ export function createStaticHandlers(dirs: { staticDir: string; docsDir: string 
     if (!filePath.startsWith(resolve(staticDir) + sep)) return false;
 
     try {
-      const data = await readFile(filePath);
+      let data = await readFile(filePath);
+      if (hostedSite && assetPath === 'app.html') {
+        data = Buffer.from(renderAppPage(data.toString('utf8'), true), 'utf8');
+      }
       const ext = assetPath.slice(assetPath.lastIndexOf('.'));
       const contentType = MIME[ext] || 'application/octet-stream';
       const scriptSrc = assetPath === 'billing-success.html' ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'";
