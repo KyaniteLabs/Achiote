@@ -419,9 +419,11 @@ describe('achiote install --client codex', () => {
   });
 
   // Every way a valid file can already define mcp_servers.achiote without the one header this
-  // merge replaces. Appending the table to any of them gives two definitions (tomllib:
-  // "Cannot declare ('mcp_servers', 'achiote') twice"), so each is refused with the file untouched,
-  // and the refusal names the line and the form so the user can decide about it.
+  // merge replaces, and the root key that defines mcp_servers itself as one value (with or without
+  // an achiote key inside), which no table can be added inside. Appending the table to any of them
+  // gives an invalid file (tomllib: "Cannot declare ('mcp_servers', 'achiote') twice"), so each is
+  // refused with the file untouched, and the refusal names the line and the form so the user can
+  // decide about it.
   it.each([
     [
       'an inline table inside [mcp_servers]',
@@ -442,6 +444,16 @@ describe('achiote install --client codex', () => {
       'a quoted dotted key at the root',
       '"mcp_servers".\'achiote\' = { command = "old", args = ["/old"] }\n',
       `line 1 defines mcp_servers.achiote as an inline table ("mcp_servers".'achiote' = {`,
+    ],
+    [
+      'a root key that defines mcp_servers itself, with an achiote key inside',
+      'mcp_servers = { achiote = { command = "old", args = ["/old"] }, other = { command = "x" } }\n',
+      'line 1 defines mcp_servers itself as an inline table (mcp_servers = {',
+    ],
+    [
+      'a root key that defines mcp_servers itself, without an achiote key inside',
+      'mcp_servers = { other = { command = "x" } }\n\n[other]\nx = 1\n',
+      'line 1 defines mcp_servers itself as an inline table (mcp_servers = {',
     ],
   ])('refuses %s: exit 1, file untouched', (_shape, original, diagnosis) => {
     write(codexFile(), original);

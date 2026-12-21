@@ -208,6 +208,8 @@ const TOML_TABLE_HEADER = /^\s*\[/;
 /** The one header this merge replaces, as Codex writes it; keys may be bare or `"quoted"`. */
 const TOML_ACHIOTE_HEADER = /^\s*\[\s*"?mcp_servers"?\s*\.\s*"?achiote"?\s*\]\s*(?:#.*)?$/;
 const TOML_MULTILINE_STRING = /'''|"""/;
+/** A key line whose value opens an inline table (`mcp_servers = { … }`). */
+const TOML_INLINE_TABLE_VALUE = /=\s*\{/;
 const TOML_BARE_KEY = /^[A-Za-z0-9_-]+/;
 const ACHIOTE_PATH = ['mcp_servers', 'achiote'] as const;
 
@@ -278,10 +280,12 @@ const isAchiote = (path: readonly string[]): boolean =>
  * other table, key and comment is kept as written. An existing achiote table is removed (from its
  * header up to the next header) and the new one is appended. The merge is refused, and nothing
  * written, when the file already defines `mcp_servers.achiote` any other way (a dotted key, an
- * inline table, a key inside `[mcp_servers]`, a single-quoted or `[[...]]` header), so the written
- * file can never hold two definitions; a multi-line string is refused as unreadable. Every refusal
- * names the line it stopped at. A `[mcp_servers.achiote.<sub>]` table is kept, and the appended
- * table completes it.
+ * inline table, a key inside `[mcp_servers]`, a single-quoted or `[[...]]` header), or when a root
+ * key defines `mcp_servers` itself as one value, which no table can be added inside (Codex:
+ * "cannot extend value of type inline table with a dotted key"), so the written file can never
+ * hold two definitions or a value the loader rejects; a multi-line string is refused as unreadable.
+ * Every refusal names the line it stopped at. A `[mcp_servers.achiote.<sub>]` table is kept, and the
+ * appended table completes it.
  */
 export function mergeCodexToml(file: string, text: string, entry: string): string {
   const table = codexTable(entry);
@@ -300,6 +304,16 @@ export function mergeCodexToml(file: string, text: string, entry: string): strin
     if (!declared) continue;
     if (declared.kind === 'key') {
       const full = [...current, ...declared.path];
+      // A root key that defines mcp_servers itself (as an inline table or any other single value)
+      // leaves no table to add inside: the appended [mcp_servers.achiote] would be a second
+      // declaration, which every TOML loader rejects.
+      if (current.length === 0 && declared.path.length === 1 && declared.path[0] === ACHIOTE_PATH[0]) {
+        throw refuse(
+          `line ${index + 1} defines mcp_servers itself as ${
+            TOML_INLINE_TABLE_VALUE.test(line) ? 'an inline table' : 'a single value'
+          } (${line.trim()}); this merge cannot add the [mcp_servers.achiote] table inside it`,
+        );
+      }
       if (!isAchiote(current) && isAchiote(full)) {
         throw refuse(
           full.length === ACHIOTE_PATH.length
