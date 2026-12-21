@@ -109,7 +109,7 @@ npm run build
 
 ## Using with Claude Code or another MCP client
 
-`achiote install --client <name>` does the setup: it writes the MCP server entry and links the skill, so nothing is pasted or edited by hand. An existing `achiote` entry is replaced, never duplicated; other entries are kept; each file is backed up once as `<file>.achiote.bak` before the first write. When a settings file cannot be merged safely, the command prints the block below for that client and exits non-zero without touching the file.
+`achiote install --client <name>` does the setup: it writes the MCP server entry and links the skill, so nothing is pasted or edited by hand. An existing `achiote` entry is replaced, never duplicated; other entries are kept; each file is backed up once as `<file>.achiote.bak` before the first write, then written whole and read back. When a settings file cannot be merged safely, the command names the line it stopped at, leaves the next step to you, prints the block below for reference and exits non-zero without touching the file.
 
 For review, this is what it writes. Claude Code: `mcpServers.achiote` in `~/.claude.json`, plus a skill link at `~/.claude/skills/achiote`:
 
@@ -120,7 +120,7 @@ For review, this is what it writes. Claude Code: `mcpServers.achiote` in `~/.cla
 }
 ```
 
-Codex: `[mcp_servers.achiote]` in `~/.codex/config.toml`, plus a skill link at `~/.agents/skills/achiote`:
+Codex: `[mcp_servers.achiote]` in `config.toml` under Codex's home, which is `$CODEX_HOME` when that variable is set and `~/.codex` otherwise, plus a skill link at `~/.agents/skills/achiote`:
 
 ```toml
 [mcp_servers.achiote]

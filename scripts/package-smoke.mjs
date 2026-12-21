@@ -250,6 +250,44 @@ async function assertPackagedCliListsTools(installDir, tempRoot, expectedTools) 
   }
 }
 
+function assertPackagedInstallWritesCodexHome(installDir, tempRoot) {
+  const cliPath = installedBinPath(installDir);
+  const home = path.join(tempRoot, 'install-home');
+  const codexHome = path.join(tempRoot, 'codex-home');
+  fs.mkdirSync(home, { recursive: true });
+  fs.mkdirSync(codexHome, { recursive: true });
+  // A temp HOME and a redirected CODEX_HOME: the installed CLI must write where Codex reads.
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: codexHome };
+  delete env.HERMES_HOME;
+  const options = { cwd: installDir, env };
+
+  const first = run(cliPath, ['install', '--client', 'codex'], options);
+  const file = path.join(codexHome, 'config.toml');
+  const packageEntry = path.join(installDir, 'node_modules', 'achiote', 'dist', 'index.js');
+  const text = fs.readFileSync(file, 'utf8');
+  if (text !== `[mcp_servers.achiote]\ncommand = "node"\nargs = [${JSON.stringify(packageEntry)}]\nenabled = true\nstartup_timeout_sec = 10\n`) {
+    throw new Error(`Packaged install wrote unexpected config.toml under CODEX_HOME:\n${text}`);
+  }
+  if (fs.existsSync(path.join(home, '.codex'))) {
+    throw new Error('Packaged install wrote ~/.codex although CODEX_HOME was set');
+  }
+  if (!first.stdout.includes(`[mcp_servers.achiote] in ${file} (written)`)) {
+    throw new Error(`Packaged install did not name the written file:\n${first.stdout}`);
+  }
+
+  const again = run(cliPath, ['install', '--client', 'codex'], options);
+  if (fs.readFileSync(file, 'utf8') !== text) {
+    throw new Error('Second packaged install changed config.toml');
+  }
+  if (!again.stdout.includes('already up to date')) {
+    throw new Error(`Second packaged install did not report the file up to date:\n${again.stdout}`);
+  }
+  const link = path.join(home, '.agents', 'skills', 'achiote');
+  if (!fs.lstatSync(link).isSymbolicLink() || fs.readlinkSync(link) !== path.join(installDir, 'node_modules', 'achiote', 'skill')) {
+    throw new Error(`Packaged install skill link is not the package skill directory: ${link}`);
+  }
+}
+
 async function main() {
   const smokeRoot = path.join(os.tmpdir(), 'achiote-package-smoke');
   fs.mkdirSync(smokeRoot, { recursive: true });
@@ -288,6 +326,9 @@ async function main() {
 
     console.log('Checking packaged helper scripts');
     assertPackagedHelperScripts(installDir, tempRoot);
+
+    console.log('Checking packaged achiote install writes $CODEX_HOME/config.toml');
+    assertPackagedInstallWritesCodexHome(installDir, tempRoot);
 
     console.log(`Checking packaged HTTP server health, trust, and ${PACKAGE_SURFACE.productAppAssets.length} product app assets`);
     await assertPackagedHttpServerStarts(installDir, tempRoot);

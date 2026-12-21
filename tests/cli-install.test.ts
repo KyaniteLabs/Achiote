@@ -5,10 +5,15 @@
  * root:
  *   - first write, re-run idempotence (no duplicate entry), unrelated keys and tables preserved,
  *     the once-only backup, the unparseable-file refusal, and the skill link target, per client;
+ *   - Codex's `CODEX_HOME` root (default `~/.codex`), detected and written where Codex reads it;
+ *   - the write itself for a credential-bearing file: replaced whole, mode kept, a symlink
+ *     written through, the written file read back as the one achiote entry;
+ *   - a refusal that names the line and leaves the decision with the user, never a paste block;
  *   - the one-line ask without `--client` (Enter = all found), the usage errors, the Hermes line;
  *   - exit codes: 0 set up, 1 refused or failed, 2 usage.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +22,9 @@ import {
   HERMES_INSTALL_LINE,
   RESTART_LINE,
   type InstallIo,
+  claudeJsonHoldsEntry,
   codexTable,
+  codexTomlHoldsEntry,
   detectClients,
   mergeClaudeJson,
   mergeCodexToml,
@@ -56,6 +63,9 @@ function run(argv: string[], extra: Partial<InstallIo> = {}): Run {
     homedir: home,
     packageRoot: pkg,
     hermesHome: path.join(home, '.hermes'),
+    // Pinned, so a CODEX_HOME exported in the developer's shell can never point a test at a live
+    // Codex root. The cases that exercise the environment pass `codexHome: undefined`.
+    codexHome: path.join(home, '.codex'),
     isTTY: true,
     ...extra,
   });
@@ -68,6 +78,7 @@ function write(file: string, text: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
 }
+const mode = (file: string): number => fs.statSync(file).mode & 0o777;
 
 const claudeFile = (): string => path.join(home, '.claude.json');
 const claudeLink = (): string => path.join(home, '.claude', 'skills', 'achiote');
@@ -84,6 +95,18 @@ const indent = (text: string): string =>
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n');
+/** A refusal names the line, keeps the file, and leaves the decision with the user. */
+const REFUSAL_KEPT = 'Nothing was written; the file stays exactly as it was.';
+const REFUSAL_NEXT =
+  'Your call: fix what the line above names, then run this command again; it then writes the block below.';
+const REFUSAL_BLOCK = 'For reference, what this command would have written:';
+/** No refusal tells the user to paste a block; the block is reference after the decision line. */
+function expectRefusalFraming(r: Run): void {
+  expect(r.out).not.toContain('Add this block yourself');
+  const at = r.out.indexOf(REFUSAL_KEPT);
+  expect(at).toBeGreaterThan(-1);
+  expect(r.out.slice(at)).toContain(`${REFUSAL_NEXT}\n${REFUSAL_BLOCK}\n`);
+}
 
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'achiote-install-home-'));
@@ -109,6 +132,29 @@ describe('achiote install --client claude-code', () => {
     expect(r.out.endsWith(`${RESTART_LINE}\n`)).toBe(true);
     expect(r.err).toBe('');
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'first write creates ~/.claude.json at mode 0o600 whatever the umask',
+    () => {
+      const umask = process.umask(0o000);
+      try {
+        expect(run(['--client', 'claude-code']).code).toBe(0);
+      } finally {
+        process.umask(umask);
+      }
+      expect(fs.statSync(claudeFile()).mode & 0o777).toBe(0o600);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'an existing ~/.claude.json keeps its own mode',
+    () => {
+      write(claudeFile(), '{"mcpServers":{"other":{"command":"x"}}}\n');
+      fs.chmodSync(claudeFile(), 0o644);
+      expect(run(['--client', 'claude-code']).code).toBe(0);
+      expect(fs.statSync(claudeFile()).mode & 0o777).toBe(0o644);
+    },
+  );
 
   it('links ~/.claude/skills/achiote to the package skill directory', () => {
     const r = run(['--client', 'claude-code']);
@@ -181,7 +227,7 @@ describe('achiote install --client claude-code', () => {
     expect(read(claudeFile())).toBe('{ not json');
     expect(exists(`${claudeFile()}.achiote.bak`)).toBe(false);
     expect(r.err).toContain(`${claudeFile()} is not valid JSON; left untouched`);
-    expect(r.out).toContain('Add this block yourself:\n');
+    expectRefusalFraming(r);
     expect(r.out).toContain(`${indent(claudeEntryText())}\n`);
     expect(r.out).not.toContain(RESTART_LINE);
   });
@@ -339,8 +385,11 @@ describe('achiote install --client codex', () => {
     expect(r.code).toBe(1);
     expect(read(codexFile())).toBe(original);
     expect(exists(`${codexFile()}.achiote.bak`)).toBe(false);
-    expect(r.err).toContain('defines mcp_servers.achiote with dotted keys; left untouched');
-    expect(r.out).toContain('Add this block yourself:\n');
+    expect(r.err).toContain(
+      `${codexFile()} line 1 defines mcp_servers.achiote with a dotted key ` +
+        '(mcp_servers.achiote.command = "node"); left untouched',
+    );
+    expectRefusalFraming(r);
     expect(r.out).toContain(`${indent(codexTable(entry()).join('\n'))}\n`);
     expect(r.out).not.toContain(RESTART_LINE);
   });
@@ -351,7 +400,10 @@ describe('achiote install --client codex', () => {
     const r = run(['--client', 'codex']);
     expect(r.code).toBe(1);
     expect(read(codexFile())).toBe(original);
-    expect(r.err).toContain('uses multi-line strings, which this merge does not read');
+    expect(r.err).toContain(
+      `${codexFile()} line 1 opens a multi-line string, which this merge does not read; left untouched`,
+    );
+    expectRefusalFraming(r);
   });
 
   it('refuses a duplicate [mcp_servers.achiote] table: exit 1, file untouched', () => {
@@ -360,9 +412,328 @@ describe('achiote install --client codex', () => {
     const r = run(['--client', 'codex']);
     expect(r.code).toBe(1);
     expect(read(codexFile())).toBe(original);
-    expect(r.err).toContain('holds more than one [mcp_servers.achiote] table; left untouched');
+    expect(r.err).toContain(
+      `${codexFile()} lines 1 and 4 each open a [mcp_servers.achiote] table; left untouched`,
+    );
+    expectRefusalFraming(r);
+  });
+
+  // Every way a valid file can already define mcp_servers.achiote without the one header this
+  // merge replaces. Appending the table to any of them gives two definitions (tomllib:
+  // "Cannot declare ('mcp_servers', 'achiote') twice"), so each is refused with the file untouched,
+  // and the refusal names the line and the form so the user can decide about it.
+  it.each([
+    [
+      'an inline table inside [mcp_servers]',
+      '[mcp_servers]\nachiote = { command = "old", args = ["/old"] }\n\n[other]\nx = 1\n',
+      'line 2 defines mcp_servers.achiote as an inline table (achiote = { command = "old"',
+    ],
+    [
+      'a dotted key with an inline table',
+      'mcp_servers.achiote = { command = "old", args = ["/old"] }\n\n[other]\nx = 1\n',
+      'line 1 defines mcp_servers.achiote as an inline table (mcp_servers.achiote = {',
+    ],
+    [
+      'a dotted sub-key inside [mcp_servers]',
+      '[mcp_servers]\nachiote.command = "old"\nachiote.args = ["/old"]\n',
+      'line 2 defines mcp_servers.achiote with a dotted key (achiote.command = "old")',
+    ],
+    [
+      'a quoted dotted key at the root',
+      '"mcp_servers".\'achiote\' = { command = "old", args = ["/old"] }\n',
+      `line 1 defines mcp_servers.achiote as an inline table ("mcp_servers".'achiote' = {`,
+    ],
+  ])('refuses %s: exit 1, file untouched', (_shape, original, diagnosis) => {
+    write(codexFile(), original);
+    const r = run(['--client', 'codex']);
+    expect(r.code).toBe(1);
+    expect(read(codexFile())).toBe(original);
+    expect(exists(`${codexFile()}.achiote.bak`)).toBe(false);
+    expect(r.err).toContain(`${codexFile()} ${diagnosis}`);
+    expect(r.err).toContain('; left untouched');
+    expectRefusalFraming(r);
+    expect(r.out).toContain(`${indent(codexTable(entry()).join('\n'))}\n`);
+    expect(r.out).not.toContain(RESTART_LINE);
+  });
+
+  it.each([
+    ["a single-quoted header", "['mcp_servers'.'achiote']\ncommand = \"old\"\n", "['mcp_servers'.'achiote']"],
+    ['an array-of-tables header', '[[mcp_servers.achiote]]\ncommand = "old"\n', '[[mcp_servers.achiote]]'],
+  ])('refuses %s: exit 1, file untouched', (_shape, original, header) => {
+    write(codexFile(), original);
+    const r = run(['--client', 'codex']);
+    expect(r.code).toBe(1);
+    expect(read(codexFile())).toBe(original);
+    expect(exists(`${codexFile()}.achiote.bak`)).toBe(false);
+    expect(r.err).toContain(
+      `${codexFile()} line 1 declares mcp_servers.achiote with a header this merge does not replace ` +
+        `(${header}); left untouched`,
+    );
+    expectRefusalFraming(r);
+    expect(r.out).not.toContain(RESTART_LINE);
+  });
+
+  it('keeps a [mcp_servers.achiote.env] sub-table and appends the table after it', () => {
+    const original = '[mcp_servers.achiote.env]\nFOO = "1"\n';
+    write(codexFile(), original);
+    expect(run(['--client', 'codex']).code).toBe(0);
+    expect(read(codexFile())).toBe(`${original}\n${codexTableText()}`);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'first write creates config.toml at mode 0o600 whatever the umask',
+    () => {
+      const umask = process.umask(0o000);
+      try {
+        expect(run(['--client', 'codex']).code).toBe(0);
+      } finally {
+        process.umask(umask);
+      }
+      expect(fs.statSync(codexFile()).mode & 0o777).toBe(0o600);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')('an existing config.toml keeps its own mode', () => {
+    write(codexFile(), '[mcp_servers.other]\ncommand = "x"\n');
+    fs.chmodSync(codexFile(), 0o644);
+    expect(run(['--client', 'codex']).code).toBe(0);
+    expect(fs.statSync(codexFile()).mode & 0o777).toBe(0o644);
   });
 });
+
+describe('achiote install --client codex with CODEX_HOME', () => {
+  // Codex reads its config from $CODEX_HOME/config.toml when CODEX_HOME is set, else ~/.codex
+  // (https://learn.chatgpt.com/docs/config-file/environment-variables), while its user skills
+  // stay at $HOME/.agents/skills (https://developers.openai.com/codex/skills). Proven here with
+  // the native loader below: `CODEX_HOME=<dir> codex mcp get achiote` reads <dir>/config.toml.
+  const redirected = (): string => path.join(home, 'org-storage', 'codex-home');
+  const redirectedFile = (): string => path.join(redirected(), 'config.toml');
+  function withCodexHome(value: string | undefined, body: () => void): void {
+    const saved = process.env.CODEX_HOME;
+    if (value === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = value;
+    try {
+      body();
+    } finally {
+      if (saved === undefined) delete process.env.CODEX_HOME;
+      else process.env.CODEX_HOME = saved;
+    }
+  }
+
+  it('writes $CODEX_HOME/config.toml and leaves ~/.codex absent', () => {
+    fs.mkdirSync(redirected(), { recursive: true });
+    const r = run(['--client', 'codex'], { codexHome: redirected() });
+    expect(r.code).toBe(0);
+    expect(read(redirectedFile())).toBe(codexTableText());
+    expect(exists(path.join(home, '.codex'))).toBe(false);
+    expect(r.out).toContain(`codex: [mcp_servers.achiote] in ${redirectedFile()} (written)\n`);
+  });
+
+  it('CODEX_HOME from the environment is the root when the caller names none', () => {
+    fs.mkdirSync(redirected(), { recursive: true });
+    withCodexHome(redirected(), () => {
+      expect(run(['--client', 'codex'], { codexHome: undefined }).code).toBe(0);
+    });
+    expect(exists(redirectedFile())).toBe(true);
+    expect(exists(path.join(home, '.codex'))).toBe(false);
+  });
+
+  it('the default root stays ~/.codex when CODEX_HOME is unset or empty', () => {
+    withCodexHome(undefined, () => {
+      expect(run(['--client', 'codex'], { codexHome: undefined }).code).toBe(0);
+    });
+    expect(exists(codexFile())).toBe(true);
+    fs.rmSync(path.join(home, '.codex'), { recursive: true });
+    withCodexHome('', () => {
+      expect(run(['--client', 'codex'], { codexHome: undefined }).code).toBe(0);
+    });
+    expect(exists(codexFile())).toBe(true);
+    expect(exists(redirectedFile())).toBe(false);
+  });
+
+  it('creates a redirected root that does not exist yet, as it does ~/.codex', () => {
+    expect(run(['--client', 'codex'], { codexHome: redirected() }).code).toBe(0);
+    expect(exists(redirectedFile())).toBe(true);
+  });
+
+  it('detects codex by the redirected root, not by a ~/.codex that Codex then no longer reads', () => {
+    fs.mkdirSync(path.join(home, '.codex'));
+    expect(detectClients(home, path.join(home, '.hermes'), redirected())).toEqual([]);
+    fs.mkdirSync(redirected(), { recursive: true });
+    expect(detectClients(home, path.join(home, '.hermes'), redirected())).toEqual(['codex']);
+  });
+
+  it('without --client: detection uses the redirected root, and names it when nothing is found', () => {
+    const found = run([], { answer: '', codexHome: redirected() });
+    expect(found.code).toBe(1);
+    expect(found.err).toContain(`looked for .claude, .claude.json, ${redirected()}, `);
+    fs.mkdirSync(redirected(), { recursive: true });
+    const r = run([], { answer: '', codexHome: redirected() });
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Install for [all found: codex]? Enter = all\n');
+    expect(exists(redirectedFile())).toBe(true);
+  });
+
+  it('re-run at the redirected root is idempotent: same bytes, one backup holding the original', () => {
+    write(redirectedFile(), '[mcp_servers.other]\ncommand = "x"\n');
+    const original = read(redirectedFile());
+    expect(run(['--client', 'codex'], { codexHome: redirected() }).code).toBe(0);
+    const once = read(redirectedFile());
+    const again = run(['--client', 'codex'], { codexHome: redirected() });
+    expect(again.code).toBe(0);
+    expect(read(redirectedFile())).toBe(once);
+    expect(again.out).toContain('already up to date');
+    expect(read(`${redirectedFile()}.achiote.bak`)).toBe(original);
+  });
+
+  it('the skill link stays at ~/.agents/skills/achiote, the documented user location', () => {
+    expect(run(['--client', 'codex'], { codexHome: redirected() }).code).toBe(0);
+    expect(fs.lstatSync(codexLink()).isSymbolicLink()).toBe(true);
+    expect(fs.readlinkSync(codexLink())).toBe(path.join(pkg, 'skill'));
+    expect(exists(path.join(redirected(), 'skills'))).toBe(false);
+  });
+});
+
+describe('achiote install writes the settings file safely', () => {
+  // These files hold other servers' secrets (tokens in env blocks), so the write is: back up once,
+  // replace the file whole, keep its mode, never detach a symlink the user manages.
+  it.skipIf(process.platform === 'win32')('a symlinked config.toml is written through the link', () => {
+    const kept = path.join(home, 'dotfiles', 'config.toml');
+    write(kept, '[mcp_servers.other]\ncommand = "x"\n');
+    fs.mkdirSync(path.dirname(codexFile()), { recursive: true });
+    fs.symlinkSync(kept, codexFile());
+    const r = run(['--client', 'codex']);
+    expect(r.code).toBe(0);
+    expect(fs.lstatSync(codexFile()).isSymbolicLink()).toBe(true);
+    expect(fs.readlinkSync(codexFile())).toBe(kept);
+    expect(read(kept)).toBe(`[mcp_servers.other]\ncommand = "x"\n\n${codexTableText()}`);
+    expect(read(`${codexFile()}.achiote.bak`)).toBe('[mcp_servers.other]\ncommand = "x"\n');
+    // The backup sits beside the link; no temp file is involved on this path.
+    expect(fs.readdirSync(path.dirname(codexFile()))).toEqual(['config.toml', 'config.toml.achiote.bak']);
+  });
+
+  it.skipIf(process.platform === 'win32')('a symlinked ~/.claude.json is written through the link', () => {
+    const kept = path.join(home, 'dotfiles', 'claude.json');
+    write(kept, '{"theme":"dark"}');
+    fs.symlinkSync(kept, claudeFile());
+    expect(run(['--client', 'claude-code']).code).toBe(0);
+    expect(fs.lstatSync(claudeFile()).isSymbolicLink()).toBe(true);
+    expect(JSON.parse(read(kept))).toEqual({ theme: 'dark', mcpServers: { achiote: { command: 'node', args: [entry()] } } });
+  });
+
+  it.skipIf(process.platform === 'win32')('a regular file is replaced whole: no temp file is left, and the old inode is gone', () => {
+    write(codexFile(), '[mcp_servers.other]\ncommand = "x"\n');
+    const before = fs.statSync(codexFile()).ino;
+    expect(run(['--client', 'codex']).code).toBe(0);
+    expect(fs.readdirSync(path.dirname(codexFile()))).toEqual(['config.toml', 'config.toml.achiote.bak']);
+    expect(fs.statSync(codexFile()).ino).not.toBe(before);
+    expect(read(codexFile())).toBe(`[mcp_servers.other]\ncommand = "x"\n\n${codexTableText()}`);
+  });
+
+  it.skipIf(process.platform === 'win32')('the backup keeps the original mode; the file keeps its mode past a stricter umask', () => {
+    write(codexFile(), '[mcp_servers.other]\ncommand = "x"\n');
+    fs.chmodSync(codexFile(), 0o640);
+    const umask = process.umask(0o077);
+    try {
+      expect(run(['--client', 'codex']).code).toBe(0);
+    } finally {
+      process.umask(umask);
+    }
+    expect(mode(codexFile())).toBe(0o640);
+    expect(mode(`${codexFile()}.achiote.bak`)).toBe(0o640);
+  });
+
+  it('a file that does not read back as the entry fails the run, and the backup is named', () => {
+    write(codexFile(), '[mcp_servers.other]\ncommand = "x"\n');
+    const r = run(['--client', 'codex'], { read: () => 'something else' });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain(
+      `${codexFile()} was written but does not read back as the achiote entry; ` +
+        `the previous file is at ${codexFile()}.achiote.bak`,
+    );
+    expect(r.out).not.toContain(RESTART_LINE);
+    expect(read(`${codexFile()}.achiote.bak`)).toBe('[mcp_servers.other]\ncommand = "x"\n');
+  });
+
+  it('the merge reads the old file and the readback reads the new one; an unchanged run never sees a new file', () => {
+    const seen: number[] = [];
+    const recording =
+      (): InstallIo['read'] =>
+      (file) => {
+        seen.push(fs.statSync(file).ino);
+        return fs.readFileSync(file, 'utf8');
+      };
+    write(codexFile(), '[mcp_servers.other]\ncommand = "x"\n');
+    const oldIno = fs.statSync(codexFile()).ino;
+    expect(run(['--client', 'codex'], { read: recording() }).code).toBe(0);
+    const newIno = fs.statSync(codexFile()).ino;
+    expect(newIno).not.toBe(oldIno);
+    expect(seen[0]).toBe(oldIno);
+    expect(seen[seen.length - 1]).toBe(newIno);
+    expect(read(codexFile())).toBe(`[mcp_servers.other]\ncommand = "x"\n\n${codexTableText()}`);
+
+    seen.length = 0;
+    const again = run(['--client', 'codex'], { read: recording() });
+    expect(again.code).toBe(0);
+    expect(again.out).toContain('already up to date');
+    expect(seen.every((ino) => ino === newIno)).toBe(true);
+  });
+});
+
+describe('the readback predicates', () => {
+  it('codexTomlHoldsEntry: true only for a file whose only achiote definition is the canonical table', () => {
+    const holds = (text: string): boolean => codexTomlHoldsEntry('config.toml', text, entry());
+    expect(holds(codexTableText())).toBe(true);
+    expect(holds(`[other]\nx = 1\n\n${codexTableText()}`)).toBe(true);
+    expect(holds('')).toBe(false);
+    expect(holds('mcp_servers.achiote.command = "x"\n')).toBe(false);
+    expect(holds('[mcp_servers.achiote]\ncommand = "other"\n')).toBe(false);
+    expect(holds(codexTable(entry('/other/pkg/index.js')).join('\n') + '\n')).toBe(false);
+  });
+
+  it('claudeJsonHoldsEntry: true only when mcpServers.achiote is exactly the entry', () => {
+    expect(claudeJsonHoldsEntry(`{"a":1,"mcpServers":{"achiote":${claudeEntryText()}}}\n`, entry())).toBe(true);
+    expect(claudeJsonHoldsEntry('{}', entry())).toBe(false);
+    expect(claudeJsonHoldsEntry('{ not json', entry())).toBe(false);
+    expect(claudeJsonHoldsEntry('{"mcpServers":{"achiote":{"command":"old"}}}', entry())).toBe(false);
+    expect(claudeJsonHoldsEntry('{"mcpServers":{"achiote":{"command":"node","args":["/other"]}}}', entry())).toBe(false);
+  });
+});
+
+// The native Codex loader, where codex is installed: `codex mcp get|list` reads what install wrote
+// from the redirected CODEX_HOME. A config read only — no model call, no auth, no write to the
+// personal ~/.codex (its config.toml is compared before and after).
+const codexOnPath = spawnSync('codex', ['--version'], { encoding: 'utf8' });
+const codexVersion = (codexOnPath.stdout ?? '').trim();
+describe.skipIf(codexOnPath.error !== undefined || codexOnPath.status !== 0)(
+  `native Codex loader: ${codexVersion}`,
+  () => {
+    it('codex mcp get achiote reads the entry install wrote under CODEX_HOME; other servers survive', () => {
+      const root = path.join(home, 'org-storage', 'codex-home');
+      write(path.join(root, 'config.toml'), '[mcp_servers.other]\ncommand = "x"\n');
+      const personal = path.join(os.homedir(), '.codex', 'config.toml');
+      const before = exists(personal) ? fs.statSync(personal) : null;
+      expect(run(['--client', 'codex'], { codexHome: root }).code).toBe(0);
+
+      const env = { ...process.env, CODEX_HOME: root };
+      const get = spawnSync('codex', ['mcp', 'get', 'achiote'], { encoding: 'utf8', env, cwd: home, timeout: 60_000 });
+      expect(get.status).toBe(0);
+      expect(get.stdout).toContain('command: node');
+      expect(get.stdout).toContain(`args: ${entry()}`);
+      expect(get.stdout).toContain('enabled: true');
+      const list = spawnSync('codex', ['mcp', 'list'], { encoding: 'utf8', env, cwd: home, timeout: 60_000 });
+      expect(list.status).toBe(0);
+      expect(list.stdout).toMatch(/^achiote\s+node\s/m);
+      expect(list.stdout).toMatch(/^other\s/m);
+
+      if (before) {
+        const after = fs.statSync(personal);
+        expect([after.size, after.mtimeMs, after.mode]).toEqual([before.size, before.mtimeMs, before.mode]);
+      }
+      expect(exists(path.join(home, '.codex'))).toBe(false);
+    });
+  },
+);
 
 describe('achiote install without --client', () => {
   function bothClients(): void {
@@ -382,13 +753,17 @@ describe('achiote install without --client', () => {
 
   it('detects a client from its settings file alone', () => {
     write(claudeFile(), '{}');
-    expect(detectClients(home, path.join(home, '.hermes'))).toEqual(['claude-code']);
+    expect(detectClients(home, path.join(home, '.hermes'), path.join(home, '.codex'))).toEqual(['claude-code']);
   });
 
   it('detects hermes by its home directory', () => {
     bothClients();
     fs.mkdirSync(path.join(home, '.hermes'));
-    expect(detectClients(home, path.join(home, '.hermes'))).toEqual(['claude-code', 'codex', 'hermes']);
+    expect(detectClients(home, path.join(home, '.hermes'), path.join(home, '.codex'))).toEqual([
+      'claude-code',
+      'codex',
+      'hermes',
+    ]);
   });
 
   it('a typed subset installs only that client', () => {
