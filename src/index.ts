@@ -34,10 +34,11 @@ const isCliEntrypoint = process.argv[1] ? path.resolve(process.argv[1]) === file
 
 if (isCliEntrypoint) {
   const cliArgs = process.argv.slice(2);
-  // Terminal subcommands (`ask`, `purge`) must exit deterministically so a lingering handle (e.g. an
-  // open cache/billing DB) can never keep the CLI alive past completion. The stdio server path
-  // (`serve`/`mcp`/no-args) deliberately does NOT exit — it stays connected to the transport.
-  const isTerminalSubcommand = cliArgs[0] === 'ask' || cliArgs[0] === 'purge';
+  // Terminal subcommands (`ask`, `purge`, `install`) must exit deterministically so a lingering
+  // handle (e.g. an open cache/billing DB) can never keep the CLI alive past completion. The stdio
+  // server path (`serve`/`mcp`/no-args) deliberately does NOT exit — it stays connected to the transport.
+  const isTerminalSubcommand =
+    cliArgs[0] === 'ask' || cliArgs[0] === 'purge' || cliArgs[0] === 'install';
   runAchioteCli(cliArgs)
     .then((code) => {
       if (isTerminalSubcommand) process.exit(code);

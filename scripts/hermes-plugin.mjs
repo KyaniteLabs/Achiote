@@ -4,7 +4,7 @@
  *
  * plugins/achiote/ is a portable Agent Plugins v1 package (plugin.json +
  * mcp.json + skills/) that Hermes installs with
- * `hermes plugins install KyaniteLabs/Achiote --subdir plugins/achiote`.
+ * `hermes plugins install KyaniteLabs/Achiote#plugins/achiote`.
  * Parts of it are COPIES of files that live elsewhere in this repo. This script
  * is the one place that writes them, so they can never drift:
  *
