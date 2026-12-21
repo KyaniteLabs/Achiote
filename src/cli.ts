@@ -7,6 +7,7 @@ import { StringDecoder } from 'node:string_decoder';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createAchioteServer } from './server.js';
 import { runAskCommand } from './cli-ask.js';
+import { runInstallCommand } from './cli-install.js';
 import { runPurgeCommand } from './cli-purge.js';
 
 const VERSION = '0.2.3';
@@ -17,6 +18,7 @@ Usage:
   achiote ask "<memory>" [--json] [--quiet]   Reconstruct a food memory locally (no server needed)
   achiote serve                               Run the stdio MCP server (default; alias: mcp)
   achiote purge [--yes]                       Delete local on-disk stores (cache/billing/rate-limit)
+  achiote install [--client <name>]           Write the MCP settings and link the skill
   achiote --help | -h                         Show this help
   achiote --version                           Show the version
 
@@ -26,6 +28,10 @@ ask options:
 
 purge options:
   --yes         Actually delete (default is a dry run that only reports what would be removed)
+
+install options:
+  --client      claude-code | codex | hermes; without it the clients on this machine are detected
+                and one question is asked (Enter = all found)
 
 Achiote never persists raw food memories. "purge" wipes only the local research cache, the billing
 database, and the optional rate-limit database (see docs/PRIVACY-RETENTION.md).
@@ -178,6 +184,10 @@ export async function runAchioteCli(argv: string[]): Promise<number> {
     }
 
     return runAskCommand({ memory, json: Boolean(values.json), quiet: Boolean(values.quiet) });
+  }
+
+  if (command === 'install') {
+    return runInstallCommand(rest, { stdout: process.stdout, stderr: process.stderr });
   }
 
   if (command === 'purge') {

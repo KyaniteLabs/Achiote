@@ -11,9 +11,11 @@ Hermes loads it as-is. Other hosts that read Agent Plugins v1 can load it too.
 ## Install (Hermes)
 
 ```bash
-hermes plugins install KyaniteLabs/Achiote --subdir plugins/achiote
+hermes plugins install KyaniteLabs/Achiote#plugins/achiote
 hermes plugins enable achiote
 ```
+
+`achiote install --client hermes` runs the first line for you.
 
 Once the plugin is in the Hermes plugin catalog, `hermes plugins install achiote` works too.
 

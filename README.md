@@ -12,29 +12,14 @@ Achiote is a **Model Context Protocol (MCP)** server for research-first food-and
 
 ## Super Quick Start
 
-From this repo:
+Two lines: install the package, then let it write the settings for your AI client and link the skill.
 
 ```bash
-npm ci
-npm run build
-mkdir -p ~/.codex/skills/achiote
-cp skill/SKILL.md ~/.codex/skills/achiote/SKILL.md
+npm install -g achiote
+achiote install --client claude-code
 ```
 
-Claude Code can use the checked-in `.mcp.json` after the build step. For Codex, add the MCP server to `~/.codex/config.toml` with an absolute path to this repo's built `dist/index.js`:
-
-```bash
-pwd
-# copy the printed path and append /dist/index.js
-```
-
-```toml
-[mcp_servers.achiote]
-command = "node"
-args = ["/absolute/path/to/achiote/dist/index.js"]
-enabled = true
-startup_timeout_sec = 10
-```
+Use `--client codex` for Codex. Without `--client`, the command detects the clients on the machine and asks once (`Install for [all found: claude-code, codex]? Enter = all`). Without installing: `npx achiote install --client <name>` runs the same command, but its path points into the npx cache, which npm may delete; install globally for a stable path.
 
 Restart the host AI session, then test with:
 
@@ -109,13 +94,13 @@ This executes through the full MCP workflow and is covered by `tests/reconstruct
 
 ## Installation
 
-Achiote is published to npm.
+Achiote is published to npm. Install it globally for the `achiote` command:
 
 ```bash
-npm install achiote
+npm install -g achiote
 ```
 
-The published package ships the built `dist/` output, so no build step is needed. To run from a source checkout instead:
+Inside a project, `npm install achiote` adds it there instead (then run it through `npx achiote`). The published package ships the built `dist/` output, so no build step is needed. To run from a source checkout instead:
 
 ```bash
 npm ci
@@ -124,28 +109,38 @@ npm run build
 
 ## Using with Claude Code or another MCP client
 
-After building, add the stdio server to your MCP settings:
+`achiote install --client <name>` does the setup: it writes the MCP server entry and links the skill, so nothing is pasted or edited by hand. An existing `achiote` entry is replaced, never duplicated; other entries are kept; each file is backed up once as `<file>.achiote.bak` before the first write, then written whole and read back. When a settings file cannot be merged safely, the command names the line it stopped at, leaves the next step to you, prints the block below for reference and exits non-zero without touching the file.
+
+For review, this is what it writes. Claude Code: `mcpServers.achiote` in `~/.claude.json`, plus a skill link at `~/.claude/skills/achiote`:
 
 ```json
 {
-  "mcpServers": {
-    "achiote": {
-      "command": "node",
-      "args": ["/path/to/achiote/dist/index.js"]
-    }
-  }
+  "command": "node",
+  "args": ["/path/to/achiote/dist/index.js"]
 }
 ```
 
-If installed as a package, the CLI binary is `achiote`.
+Codex: `[mcp_servers.achiote]` in `config.toml` under Codex's home, which is `$CODEX_HOME` when that variable is set and `~/.codex` otherwise, plus a skill link at `~/.agents/skills/achiote`:
+
+```toml
+[mcp_servers.achiote]
+command = "node"
+args = ["/path/to/achiote/dist/index.js"]
+enabled = true
+startup_timeout_sec = 10
+```
+
+The path is the absolute path of the installed package's `dist/index.js`.
 
 ### Hermes
 
 `plugins/achiote/` is a portable plugin package (MCP server + skill) for Hermes:
 
 ```bash
-hermes plugins install KyaniteLabs/Achiote --subdir plugins/achiote
+hermes plugins install KyaniteLabs/Achiote#plugins/achiote
 ```
+
+`achiote install --client hermes` runs this line for you.
 
 See [docs/HERMES_PLUGIN.md](docs/HERMES_PLUGIN.md) for the release and catalog pipeline.
 
