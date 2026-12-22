@@ -51,11 +51,13 @@ const stored = localStorage.getItem('achiote-theme');
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 if (stored) { html.setAttribute('data-theme', stored); }
 else if (prefersDark) { html.setAttribute('data-theme', 'dark'); }
-themeToggle.addEventListener('click', () => {
-  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  localStorage.setItem('achiote-theme', next);
-});
+if (themeToggle) {
+  themeToggle.addEventListener('click', () => {
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('achiote-theme', next);
+  });
+}
 
 // Scroll reveal
 const reveals = document.querySelectorAll('.reveal');
