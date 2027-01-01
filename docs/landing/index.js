@@ -44,18 +44,8 @@ if (waitlistForm) {
   });
 }
 
-// Dark mode
-const themeToggle = document.getElementById('theme-toggle');
-const html = document.documentElement;
-const stored = localStorage.getItem('achiote-theme');
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-if (stored) { html.setAttribute('data-theme', stored); }
-else if (prefersDark) { html.setAttribute('data-theme', 'dark'); }
-themeToggle.addEventListener('click', () => {
-  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  localStorage.setItem('achiote-theme', next);
-});
+// There is no theme toggle. The design reconciliation of 2026-06-04 (#225) removed the button and
+// every dark-theme rule; the handler it left behind threw on each page that loads this script.
 
 // Scroll reveal
 const reveals = document.querySelectorAll('.reveal');
@@ -171,8 +161,11 @@ async function startCheckout(tier, mode, billing = 'monthly', trigger) {
   }
 }
 
-// Wire up checkout buttons (CSP blocks inline onclick)
-document.querySelectorAll('[data-checkout-tier]').forEach(btn => {
+// Wire up checkout buttons (CSP blocks inline onclick). A link is not a checkout button: on `/`
+// the plan links go to /pricing, and on /pricing they open an email (the checkout links there).
+// Each keeps its own destination; only a [data-checkout-tier] element that is not a link starts
+// a hosted checkout. No page carries one today, so startCheckout waits for a page that does.
+document.querySelectorAll('[data-checkout-tier]:not(a[href])').forEach(btn => {
   const tier = btn.dataset.checkoutTier;
   const mode = btn.dataset.checkoutMode || 'subscription';
   const billing = btn.dataset.checkoutBilling || 'monthly';

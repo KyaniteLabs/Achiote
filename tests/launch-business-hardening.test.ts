@@ -137,6 +137,24 @@ describe('launch business hardening', () => {
     expect(appJs()).toContain("new URL('/receipt', window.location.origin)");
   });
 
+  it('keeps the landing script running on every page that loads it and leaves links their destination', () => {
+    // The design reconciliation (#225) removed the theme toggle and its dark-theme rules but left
+    // the handler in index.js, which threw on every cold load and stopped the rest of the script.
+    const indexJs = fs.readFileSync('docs/landing/index.js', 'utf8');
+    const professionals = fs.readFileSync('docs/landing/for-professionals.html', 'utf8');
+
+    expect(indexJs).not.toContain("getElementById('theme-toggle')");
+    // A plan link keeps its destination: /pricing on the home page, an email on /pricing. Only a
+    // [data-checkout-tier] element that is not a link starts a hosted checkout.
+    expect(indexJs).toContain("querySelectorAll('[data-checkout-tier]:not(a[href])')");
+    expect(indexJs).not.toContain("querySelectorAll('[data-checkout-tier]')");
+    // The accent label on a dark card is gold: the deep red it replaces measured 1.63:1 there.
+    expect(professionals).not.toContain('color: var(--achiote-deep)');
+    expect(professionals).toContain('text-transform: uppercase; color: var(--gold); }');
+    // The trust and footer link lists reach the 24 CSS px target minimum without moving a row.
+    expect(landing()).toContain('.trust-links a, .footer-links a { padding: 3px 0; margin: -3px 0; }');
+  });
+
   it('gives first-time users a concrete memory prompt scaffold', () => {
     const page = app();
     const js = researchAppJs();
