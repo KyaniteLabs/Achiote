@@ -97,10 +97,16 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://achiote.kyanitelabs.tech/week6</loc>
+    <loc>https://achiote.kyanitelabs.tech/how-it-works</loc>
     <lastmod>2026-04-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://achiote.kyanitelabs.tech/for-professionals</loc>
+    <lastmod>2026-06-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://achiote.kyanitelabs.tech/llms.txt</loc>
