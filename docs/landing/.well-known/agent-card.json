@@ -32,7 +32,7 @@
     {
       "id": "achiote-usage-guide",
       "name": "Achiote Usage Guide",
-      "description": "How to use Achiote: the web app, the /v1/ask API endpoint, the MCP server, and the CLI tool. Covers anonymous tier and API-key tier access.",
+      "description": "How to use Achiote: the web app, the /v1/ask API endpoint, the MCP server, and the CLI tool. The hosted instance requires an API key; self-hosted copies can run with authentication off.",
       "tags": ["api", "usage", "mcp", "cli", "installation", "getting-started"],
       "examples": [
         "How do I use the Achiote API?",
